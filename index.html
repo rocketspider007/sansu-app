@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f6fdd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="算数ふくしゅう">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>算数ふくしゅう</title>
+<style>
+:root{
+  --bg:#f6f7fb;--card:#fff;--tx:#1d2330;--mu:#6b7385;--ln:#d9dde6;
+  --ac:#2f6fdd;--ac2:#e8f0ff;--ok:#1f9d55;--okb:#e6f6ec;--ng:#d64545;--ngb:#fdeaea;
+  --d1:#2f6fdd;--d2:#f08a24;--d3:#1f9d55;--fr:#fff;--face:#fff;
+  --gray:#b8bfcc;--red:#e05555;--yel:#e8b024;--grn:#2fae63;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12151c;--card:#1c212b;--tx:#e8ebf2;--mu:#9aa3b5;--ln:#323a48;
+  --ac:#6b9cff;--ac2:#22304a;--ok:#4cc77f;--okb:#183526;--ng:#ff7b7b;--ngb:#3d2023;
+  --d1:#6b9cff;--d2:#ffa24f;--d3:#4cc77f;--fr:#1c212b;--face:#232a36;
+  --gray:#4a5262;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:18px;line-height:1.6}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
+header.bar{display:flex;align-items:center;gap:8px;padding:6px 0 10px}
+header.bar h1{font-size:20px;margin:0;flex:1;line-height:1.3}
+.back{border:none;background:var(--card);border-radius:12px;width:44px;height:44px;font-size:22px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.big{display:block;width:100%;border:none;border-radius:14px;padding:16px;font-size:20px;font-weight:700;background:var(--ac);color:#fff;margin:8px 0}
+.big.sub{background:var(--card);color:var(--tx);border:1px solid var(--ln)}
+.big:disabled{opacity:.45}
+.grades{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grade{border:none;background:var(--card);border-radius:16px;padding:18px 10px;font-size:22px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.grade small{display:block;font-size:13px;font-weight:400;color:var(--mu)}
+.grade:disabled{opacity:.45}
+.unit{display:flex;align-items:center;gap:12px;width:100%;border:none;background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.unit .dot{width:16px;height:16px;border-radius:50%;flex:none}
+.unit .nm{flex:1;line-height:1.35}
+.unit .nm small{display:block;color:var(--mu);font-size:13px}
+.unit .rt{font-weight:700;font-size:16px;min-width:48px;text-align:right}
+.c-gray{background:var(--gray)}.c-red{background:var(--red)}.c-yel{background:var(--yel)}.c-grn{background:var(--grn)}
+.legend{font-size:13px;color:var(--mu);display:flex;gap:12px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle;background:var(--c)}
+.mu{color:var(--mu);font-size:14px}
+/* quiz */
+.qwrap{padding-bottom:300px}
+.prog{height:6px;background:var(--ln);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.prog i{display:block;height:100%;background:var(--ac)}
+.qtext{font-size:21px;font-weight:600;line-height:1.6;margin:6px 0 10px}
+.fig{text-align:center;margin:6px 0}
+.fig svg{max-width:100%;height:auto}
+.cap{font-size:14px;color:var(--mu);text-align:center}
+.ansrow{display:flex;justify-content:center;align-items:center;gap:8px;font-size:22px;margin:14px 0 6px;flex-wrap:wrap}
+.box{min-width:84px;height:58px;border:2px solid var(--ln);border-radius:12px;background:var(--card);display:inline-flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;padding:0 10px}
+.box.on{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac2)}
+.box.sm{min-width:64px}
+.shake{animation:sh .35s}
+@keyframes sh{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;margin:14px 0}
+.choice{border:2px solid var(--ln);background:var(--card);border-radius:14px;font-size:30px;padding:12px 6px;min-height:64px}
+.choice.x{opacity:.35;text-decoration:line-through}
+.tools{display:flex;gap:8px;margin:8px 0}
+.tools button{flex:1;border:1px solid var(--ln);background:var(--card);border-radius:12px;padding:10px;font-size:16px}
+.fb{border-radius:14px;padding:12px 14px;margin:10px 0;font-size:17px}
+.fb.ng{background:var(--ngb);border:1px solid var(--ng)}
+.fb.ok{background:var(--okb);border:1px solid var(--ok)}
+.fb b{font-size:19px}
+.hint{background:var(--card);border-left:5px solid var(--ac);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:17px}
+.hint .hl{font-size:13px;color:var(--ac);font-weight:700;display:block}
+.sol{background:var(--ac2);border-radius:12px;padding:12px;margin:8px 0}
+.pad{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--ln);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.pad .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{border:none;background:var(--card);border-radius:12px;height:54px;font-size:26px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.pad button.ent{background:var(--ac);color:#fff;font-size:20px}
+.pad button.nx{grid-column:1/-1;background:var(--ac);color:#fff;font-size:21px}
+.pad button.del{font-size:20px}
+/* figures */
+.fr{fill:var(--fr);stroke:var(--mu);stroke-width:1.5}
+.frl{stroke:var(--ln);stroke-width:1}
+.ring{fill:none;stroke:var(--d3);stroke-width:3;stroke-dasharray:6 4}
+.d1{fill:var(--d1)}.d2{fill:var(--d2)}.d3{fill:var(--d3)}
+.x{stroke:var(--ng);stroke-width:3;stroke-linecap:round}
+.face{fill:var(--face);stroke:var(--tx);stroke-width:3}
+.tk{stroke:var(--mu);stroke-width:1}.tk5{stroke:var(--tx);stroke-width:2.5}
+.num{fill:var(--tx);font-size:18px;font-weight:700;text-anchor:middle}
+.mnum{fill:var(--d2);font-size:12px;font-weight:700;text-anchor:middle}
+.hh{stroke:var(--tx);stroke-width:7;stroke-linecap:round}
+.mh{stroke:var(--d1);stroke-width:4;stroke-linecap:round}
+.ln{stroke:var(--tx);stroke-width:2;fill:none}
+.lnm{stroke:var(--mu);stroke-width:1;fill:none}
+.t{fill:var(--tx);font-size:14px;text-anchor:middle}
+.tb{fill:var(--tx);font-size:16px;font-weight:700;text-anchor:middle}
+.ta{fill:var(--d2);font-size:16px;font-weight:700;text-anchor:middle}
+.ar{fill:var(--d2)}
+.cell{fill:none;stroke:var(--ln);stroke-width:1}
+.f1{fill:var(--d1);fill-opacity:.85;stroke:var(--tx);stroke-width:1}
+.f2{fill:var(--d2);fill-opacity:.85;stroke:var(--tx);stroke-width:1}
+.wat{fill:#5aa9ff;fill-opacity:.55}
+.sh{fill:var(--ac2);stroke:var(--tx);stroke-width:2;stroke-linejoin:round}
+.sh2{fill:var(--card);stroke:var(--tx);stroke-width:2;stroke-linejoin:round}
+.em{font-size:24px;text-anchor:middle;dominant-baseline:central}
+.row{display:flex;justify-content:center;gap:2px;flex-wrap:nowrap}
+.row .it{display:flex;flex-direction:column;align-items:center;font-size:27px;width:34px;line-height:1.2;border-radius:8px;padding:2px 0}
+.row .it small{font-size:12px;color:var(--mu);min-height:16px}
+.row .it.hl{background:var(--ac2);outline:2px solid var(--ac)}
+.row .it.dim{opacity:.35}
+.dirs{display:flex;justify-content:space-between;font-size:14px;color:var(--mu);max-width:330px;margin:0 auto}
+textarea{width:100%;min-height:120px;font-size:13px;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--tx);padding:8px}
+.res{font-size:40px;font-weight:800;text-align:center;margin:6px 0}
+table.st{width:100%;border-collapse:collapse;font-size:16px}
+table.st td{padding:6px 4px;border-bottom:1px solid var(--ln)}
+table.st td:last-child{text-align:right;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"></div>
+
+<!-- ===== 問題づくり（画面に依存しない部分。自動テストでもこのブロックだけ動かす） ===== -->
+<script id="core">
+"use strict";
+/* ---------- 小さな道具 ---------- */
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const P=a=>a[Math.floor(Math.random()*a.length)];
+const SH=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const KAN=['','一','二','三','四','五','六','七','八','九'];
+const kan=n=>n<10?KAN[n]:(n<20?'十'+KAN[n-10]:KAN[Math.floor(n/10)]+'十'+KAN[n%10]);
+
+/* 問題を作る：p.ans（文字列）, p.wrong{答え:{k:種類,m:原因の説明}}, p.hint[段2〜5], p.sol */
+function prob(o){const p=Object.assign({type:'int',fig:''},o);p.ans=String(p.ans);p.wrong={};if(!p.key)p.key=p.q+'|'+p.ans;return p}
+function W(p,v,k,m){v=String(v);if(v===p.ans||p.wrong[v])return;
+  if(p.type==='int'&&!/^\d+$/.test(v))return;
+  if(p.type==='choice'&&p.choices&&p.choices.indexOf(v)<0)return;
+  p.wrong[v]={k,m}}
+
+/* ---------- 図（SVG）の部品 ---------- */
+const S={};
+S.svg=(w,h,inner,cap)=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`+(cap?`<div class="cap">${cap}</div>`:'');
+/* ●の並び（10のまとまり＝2段×5の枠）。groups=[数,数…] 色分け, o.cross=Set(番号), o.ring=最初の10を囲む */
+S.dots=(groups,o={})=>{const cs=26,pad=6;const all=[];groups.forEach((n,g)=>{for(let i=0;i<n;i++)all.push(g)});
+  const fr=Math.max(1,Math.ceil(all.length/10)),fw=5*cs,gap=14,Wd=fr*fw+(fr-1)*gap+pad*2,H=2*cs+pad*2;let s='';
+  for(let f=0;f<fr;f++){const x=pad+f*(fw+gap);s+=`<rect x="${x}" y="${pad}" width="${fw}" height="${2*cs}" class="fr"/>`;
+    for(let i=1;i<5;i++)s+=`<line x1="${x+i*cs}" y1="${pad}" x2="${x+i*cs}" y2="${pad+2*cs}" class="frl"/>`;
+    s+=`<line x1="${x}" y1="${pad+cs}" x2="${x+fw}" y2="${pad+cs}" class="frl"/>`;
+    if(o.ring&&f===0&&all.length>=10)s+=`<rect x="${x-4}" y="${pad-4}" width="${fw+8}" height="${2*cs+8}" rx="8" class="ring"/>`}
+  const cr=o.cross||new Set();
+  all.forEach((g,i)=>{const f=Math.floor(i/10),r=Math.floor((i%10)/5),c=i%5,cx=pad+f*(fw+gap)+c*cs+cs/2,cy=pad+r*cs+cs/2;
+    s+=`<circle cx="${cx}" cy="${cy}" r="9" class="d${g+1}"/>`;
+    if(cr.has(i))s+=`<path d="M${cx-8} ${cy-8}L${cx+8} ${cy+8}M${cx+8} ${cy-8}L${cx-8} ${cy+8}" class="x"/>`});
+  return S.svg(Wd,H,s,o.cap)};
+/* ●をばらばらに置く（数える問題用） */
+S.scatter=n=>{const cols=6,rows=4,cw=46,ch=40;const cells=SH([...Array(cols*rows).keys()]).slice(0,n);let s='';
+  cells.forEach(k=>{const c=k%cols,r=Math.floor(k/cols);s+=`<circle cx="${12+c*cw+cw/2+R(-8,8)}" cy="${8+r*ch+ch/2+R(-6,6)}" r="10" class="d1"/>`});
+  return S.svg(cols*cw+24,rows*ch+16,s)};
+/* 時計。o.min=分の目もり数字(5,10…)を外側に表示 */
+S.clock=(h,m,o={})=>{const c=130,r=96,rad=d=>d*Math.PI/180;let s=`<circle cx="${c}" cy="${c}" r="${r}" class="face"/>`;
+  for(let i=0;i<60;i++){const a=rad(i*6),l=i%5?6:12;
+    s+=`<line x1="${(c+Math.sin(a)*(r-3)).toFixed(1)}" y1="${(c-Math.cos(a)*(r-3)).toFixed(1)}" x2="${(c+Math.sin(a)*(r-3-l)).toFixed(1)}" y2="${(c-Math.cos(a)*(r-3-l)).toFixed(1)}" class="${i%5?'tk':'tk5'}"/>`}
+  for(let i=1;i<=12;i++){const a=rad(i*30);s+=`<text x="${(c+Math.sin(a)*(r-28)).toFixed(1)}" y="${(c-Math.cos(a)*(r-28)+6).toFixed(1)}" class="num">${i}</text>`;
+    if(o.min){s+=`<text x="${(c+Math.sin(a)*(r+16)).toFixed(1)}" y="${(c-Math.cos(a)*(r+16)+4).toFixed(1)}" class="mnum">${(i*5)%60}</text>`}}
+  const ha=rad(((h%12)+m/60)*30),ma=rad(m*6);
+  s+=`<line x1="${c}" y1="${c}" x2="${(c+Math.sin(ha)*r*.5).toFixed(1)}" y2="${(c-Math.cos(ha)*r*.5).toFixed(1)}" class="hh"/>`;
+  s+=`<line x1="${c}" y1="${c}" x2="${(c+Math.sin(ma)*r*.82).toFixed(1)}" y2="${(c-Math.cos(ma)*r*.82).toFixed(1)}" class="mh"/>`;
+  s+=`<circle cx="${c}" cy="${c}" r="6" fill="var(--tx)"/>`;
+  return S.svg(260,260,s,o.cap)};
+/* 数直線 a〜b。o.major=長い目もりの間隔, o.lab=数字を書く間隔, o.arrow=矢印の位置, o.pts={値:'ラベル'} */
+S.nline=(a,b,o={})=>{const Wd=340,x0=16,x1=Wd-16,n=b-a,u=(x1-x0)/n,X=v=>(x0+(v-a)*u).toFixed(1),major=o.major||5,lab=o.lab||major;
+  let s=`<line x1="${x0-6}" y1="50" x2="${x1+8}" y2="50" class="ln"/>`;
+  for(let v=a;v<=b;v++){const L=(v%major===0)?11:6;s+=`<line x1="${X(v)}" y1="${50-L}" x2="${X(v)}" y2="${50+L}" class="ln"/>`;
+    if(v%lab===0)s+=`<text x="${X(v)}" y="78" class="t">${v}</text>`}
+  if(o.arrow!=null)s+=`<path d="M${X(o.arrow)} 36l-7-14h14z" class="ar"/>`;
+  if(o.pts)for(const v in o.pts){s+=`<circle cx="${X(+v)}" cy="50" r="5" class="d2"/><text x="${X(+v)}" y="26" class="ta">${o.pts[v]}</text>`}
+  return S.svg(Wd,88,s,o.cap)};
+/* 10のたば（棒）とばら（■）。groups=[{t:たばの数,o:ばらの数}] を「＋」でつなぐ */
+S.blocks=(groups,o={})=>{let x=8,s='';const ch=11;
+  groups.forEach((g,gi)=>{if(gi){s+=`<text x="${x+10}" y="70" class="tb">${o.op||'＋'}</text>`;x+=26}
+    for(let i=0;i<g.t;i++){s+=`<rect x="${x}" y="10" width="14" height="${ch*10}" class="f${gi+1}"/>`;for(let j=1;j<10;j++)s+=`<line x1="${x}" y1="${10+j*ch}" x2="${x+14}" y2="${10+j*ch}" class="lnm"/>`;x+=18}
+    for(let i=0;i<g.o;i++){const col=Math.floor(i/5),row=i%5;s+=`<rect x="${x+col*15}" y="${10+ch*10-(row+1)*14}" width="12" height="12" class="f${gi+1}"/>`}
+    x+=g.o?Math.ceil(g.o/5)*15+4:0});
+  return S.svg(Math.max(x+8,60),130,s,o.cap)};
+/* 立体 */
+S.shape=(kind,x,y)=>{
+  if(kind==='box')return `<path d="M${x} ${y+30}h60v40h-60z" class="sh"/><path d="M${x} ${y+30}l18-14h60l-18 14z" class="sh2"/><path d="M${x+60} ${y+30}l18-14v40l-18 14z" class="sh2"/>`;
+  if(kind==='cube')return `<path d="M${x+6} ${y+24}h46v46h-46z" class="sh"/><path d="M${x+6} ${y+24}l16-14h46l-16 14z" class="sh2"/><path d="M${x+52} ${y+24}l16-14v46l-16 14z" class="sh2"/>`;
+  if(kind==='cyl')return `<path d="M${x+10} ${y+16}v50a28 9 0 0 0 56 0v-50" class="sh"/><ellipse cx="${x+38}" cy="${y+16}" rx="28" ry="9" class="sh2"/>`;
+  return `<circle cx="${x+38}" cy="${y+42}" r="32" class="sh"/><path d="M${x+20} ${y+30}a20 20 0 0 1 14-12" class="ln" fill="none"/>`};
+const SHAPE_NAME={box:'はこ',cube:'さいころ',cyl:'つつ',ball:'ボール'};
+/* なんばんめ・並び（HTML） */
+S.row=(items,o={})=>{const hl=o.hl||new Set(),dim=o.dim||new Set();
+  return `<div class="dirs"><span>◀ 前</span><span>後ろ ▶</span></div><div class="row">`+items.map((e,i)=>`<span class="it${hl.has(i)?' hl':''}${dim.has(i)?' dim':''}">${e}<small>${o.nums?(o.nums[i]??''):''}</small></span>`).join('')+`</div>`+(o.cap?`<div class="cap">${o.cap}</div>`:'')};
+
+/* ---------- 単元の登録 ---------- */
+const UNITS=[];
+function unit(id,name,kinds,gen){UNITS.push({id,name,kinds,gen,grade:+id.split('-')[0]})}
+const D1='もう一度、ゆっくり計算してみましょう。';
+
+/* 文章題の場面 */
+const ADD_T=[
+  (a,b)=>[`赤い花が${a}本、白い花が${b}本あります。あわせて何本ですか。`,'本'],
+  (a,b)=>[`池にかもが${a}羽います。${b}羽来ました。全部で何羽になりましたか。`,'羽'],
+  (a,b)=>[`りんごが${a}こ、みかんが${b}こあります。あわせて何こですか。`,'こ'],
+  (a,b)=>[`バスに${a}人乗っています。${b}人乗ってきました。何人になりましたか。`,'人'],
+  (a,b)=>[`えんぴつを${a}本持っています。${b}本もらいました。何本になりましたか。`,'本']];
+const SUB_T=[
+  (a,b)=>[`あめが${a}こあります。${b}こ食べました。残りは何こですか。`,'こ'],
+  (a,b)=>[`すずめが${a}羽いました。${b}羽飛んでいきました。残りは何羽ですか。`,'羽'],
+  (a,b)=>[`色紙が${a}まいあります。${b}まい使いました。残りは何まいですか。`,'まい'],
+  (a,b)=>[`子どもが${a}人遊んでいます。${b}人帰りました。残りは何人ですか。`,'人']];
+
+/* 1-01 10までのかず */
+unit('1-01','10までのかず',['1つ少なく数えた','1つ多く数えた','分け方（相手の数）のまちがい'],t=>{
+  const [K1,K2,K3]=['1つ少なく数えた','1つ多く数えた','分け方（相手の数）のまちがい'];
+  const sub=t===K3?'dec':t?'cnt':P(['cnt','dec']);
+  if(sub==='cnt'){const n=R(3,10);
+    const p=prob({q:'●はいくつありますか。',fig:S.scatter(n),ans:n,key:'cnt'+n+Math.random()});
+    W(p,n-1,K1,'1つ少なくなっています。数えた●を指でおさえながら、1つずつ数えましょう。');
+    W(p,n+1,K2,'1つ多くなっています。同じ●を2回数えていませんか。');
+    p.hint=['●を1つずつ数えます。数え落としや二重に数えないように注意します。','5のまとまりを作ると数えやすくなります。「5といくつ」と考えます。',
+      S.dots([n],{cap:'上の段が5こ、下の段に残りがならびます'}),n>5?`5と${n-5}で いくつ？`:`1、2、…と数えて、最後の数がいくつか`];
+    p.sol=n>5?`5と${n-5}で${n}。答えは <b>${n}</b>`:`答えは <b>${n}</b>`;return p}
+  const tot=R(3,10),a=R(1,tot-1),b=tot-a;
+  const p=prob({q:`${tot} は ${a} と □`,ans:b});
+  W(p,tot+a,K3,`たし算をしています。「${tot}は${a}と□」は、${tot}を${a}と何に分けるかを考えます。`);
+  W(p,a,K3,`前の数と同じ数を書いています。${tot}を${a}と何に分けるかを考えます。`);
+  W(p,tot,K3,`全体の数を書いています。${tot}から${a}を分けた残りの数です。`);
+  W(p,b-1,K1,`1つ少なくなっています。${a}と${b-1}では${tot-1}になります。`);
+  W(p,b+1,K2,`1つ多くなっています。${a}と${b+1}では${tot+1}になります。`);
+  p.hint=[`${tot}を、${a}と□の2つに分けます。`,`${a}から、あといくつで${tot}になるかを数えます。`,
+    S.dots([a,b],{cap:`青が${a}こ、オレンジが□こで、全部で${tot}こ`}),`${a} ＋ □ ＝ ${tot}`];
+  p.sol=`${a}＋${b}＝${tot} なので、□は <b>${b}</b>`;return p});
+
+/* 1-02 なんばんめ */
+const ANIM=['🐶','🐱','🐰','🐻','🐼','🦊','🐸','🐵','🐷','🐨','🐯','🐮'];
+unit('1-02','なんばんめ',['前と後ろの取りちがえ','1つずれ','「番目」と「何びき」の混同'],t=>{
+  const [K1,K2,K3]=['前と後ろの取りちがえ','1つずれ','「番目」と「何びき」の混同'];
+  const n=R(6,9),row=SH(ANIM).slice(0,n);
+  const sub=t===K3?'cnt':(t?P(['pick','pos']):P(['pick','pos','cnt']));
+  const nums=row.map((_,i)=>i+1);
+  if(sub==='pick'){const k=R(2,n-1),ans=row[k-1];
+    let ch=[ans,row[n-k],row[k-2],row[k]];ch=[...new Set(ch)];while(ch.length<4){const c=P(row);if(ch.indexOf(c)<0)ch.push(c)}
+    const p=prob({type:'choice',choices:SH(ch),q:`前から${k}番目はどれですか。`,fig:S.row(row),ans});
+    W(p,row[n-k],K1,'後ろから数えています。「前」は左側（◀ 前 と書いてある方）です。');
+    W(p,row[k-2],K2,`1つ前を選んでいます。先頭を「1番目」として数えましょう。`);
+    W(p,row[k],K2,`1つ後ろを選んでいます。先頭を「1番目」として数えましょう。`);
+    p.hint=[`「前」から数えて${k}番目です。どちらが前か、まず確かめましょう。`,'前の先頭を1番目として、1、2、3…と指でおさえて数えます。',
+      S.row(row,{nums,hl:new Set([k-1])}),`前から 1、2、…、${k} と数えたところにいるのはどれ？`];
+    p.sol=`前から${k}番目は <b>${ans}</b>`;return p}
+  if(sub==='pos'){const i=R(1,n-2),ans=i+1;
+    const p=prob({q:`${row[i]} は前から何番目ですか。`,fig:S.row(row),ans});
+    W(p,n-i,K1,'後ろから数えています。「前」は左側（◀ 前 と書いてある方）です。');
+    W(p,i,K2,'1つ少なくなっています。先頭を「1番目」として数えましょう。');
+    W(p,i+2,K2,'1つ多くなっています。先頭を「1番目」として数えましょう。');
+    p.hint=[`前（左側）から数えて、${row[i]}が何番目かを調べます。`,'先頭を1番目として、1、2、3…と数えます。',S.row(row,{nums,hl:new Set([i])}),`前から数えた番号を見ましょう。${row[i]}の下の数字は？`];
+    p.sol=`${row[i]}は前から <b>${ans}</b> 番目`;return p}
+  const k=R(2,n-1),dir=P(['後ろ','前']),ans=dir==='後ろ'?n-k:k-1;
+  const p=prob({q:`前から${k}番目の ${row[k-1]} の${dir}には、何びきいますか。`,fig:S.row(row),ans});
+  W(p,ans+1,K3,`${row[k-1]}自身も数えています。「${dir}には何びき」は、${row[k-1]}を入れずに数えます。`);
+  W(p,dir==='後ろ'?k-1:n-k,K1,`反対側（${dir==='後ろ'?'前':'後ろ'}）を数えています。`);
+  if(ans>0)W(p,ans-1,K2,'1つ少なくなっています。数え落としがないか確かめましょう。');
+  const cnt=new Set();for(let j=0;j<n;j++)if(dir==='後ろ'?j>k-1:j<k-1)cnt.add(j);
+  p.hint=[`${row[k-1]}より${dir}にいる数だけを数えます。${row[k-1]}自身は数えません。`,'「何番目」は1つの場所、「何びき」は数のまとまりです。',
+    S.row(row,{hl:cnt,nums,cap:`色のついた動物を数えます`}),dir==='後ろ'?`全部で${n}ひき。前から${k}ひき（${row[k-1]}まで）を取ると ${n}−${k}`:`${row[k-1]}は${k}番目。前にいるのは ${k}−1`];
+  p.sol=dir==='後ろ'?`${n}−${k}＝${ans}　答えは <b>${ans}</b> ひき`:`${k}−1＝${ans}　答えは <b>${ans}</b> ひき`;return p});
+
+/* 1-03 たしざん（くりあがりなし） */
+unit('1-03','たしざん（くりあがりなし）',['1つ少なく','1つ多く','ひき算をした'],t=>{
+  const [K1,K2,K3]=['1つ少なく','1つ多く','ひき算をした'];
+  let a,b;do{a=R(1,9);b=R(1,9)}while(a+b>10||(t===K3&&a===b));const s=a+b,big=Math.max(a,b),sm=Math.min(a,b);
+  const story=Math.random()<.3;let q=`${a} ＋ ${b} ＝ □`,u='';if(story){[q,u]=P(ADD_T)(a,b)}
+  const p=prob({q,ans:s});
+  W(p,Math.abs(a-b),K3,'ひき算をしています。「あわせて」「＋」は、2つの数を合わせる計算です。');
+  W(p,s-1,K1,`1つ少なくなっています。${big}から数えたすとき、${big}自身から数え始めていませんか（つぎの数から数えます）。`);
+  W(p,s+1,K2,'1つ多くなっています。数えたしすぎていないか、指を使って確かめましょう。');
+  const seq=[];for(let i=1;i<sm;i++)seq.push(big+i);
+  p.hint=[story?`2つの数をあわせた数を求めます。式は ${a}＋${b} です。`:`${a}と${b}をあわせた数を求めます。`,`大きいほうの${big}から、${sm}だけ数えたします。`,
+    S.dots([a,b],{cap:`青${a}こと、オレンジ${b}こ`}),`${big}のつぎから${sm}つ数えます：${seq.concat(['□']).join('、')}`];
+  p.sol=`${a}＋${b}＝${s}　答えは <b>${s}</b>${u}`;return p});
+
+/* 1-04 ひきざん（くりさがりなし） */
+unit('1-04','ひきざん（くりさがりなし）',['たし算をした','1つ少なく','1つ多く'],t=>{
+  const [K1,K2,K3]=['たし算をした','1つ少なく','1つ多く'];
+  const a=R(2,10),b=R(1,a-1),d=a-b;const story=Math.random()<.3;let q=`${a} − ${b} ＝ □`,u='';if(story)[q,u]=P(SUB_T)(a,b);
+  const p=prob({q,ans:d});
+  W(p,a+b,K1,'たし算をしています。「残りは」「−」は、取りさったあとの数を求める計算です。');
+  W(p,d-1,K2,'1つ少なくなっています。取りすぎていないか確かめましょう。');
+  W(p,d+1,K3,'1つ多くなっています。数えひきのとき、はじめの数から数えていませんか。');
+  const cr=new Set();for(let i=a-b;i<a;i++)cr.add(i);
+  p.hint=[`${a}から${b}を取った残りを求めます。`,`${b}と□で${a}になる、と考えることもできます。`,S.dots([a],{cross:cr,cap:`${a}こから${b}こ（×）を取ります`}),`${b} ＋ □ ＝ ${a}`];
+  p.sol=`${a}−${b}＝${d}　答えは <b>${d}</b>${u}`;return p});
+
+/* 1-05 0のけいさん */
+unit('1-05','0のけいさん',['0をたすと1ふえると考えた','0をひくと数が変わると考えた','同じ数どうしのひき算のまちがい'],t=>{
+  const [K1,K2,K3]=['0をたすと1ふえると考えた','0をひくと数が変わると考えた','同じ数どうしのひき算のまちがい'];
+  const f=t===K1?P(['a+0','0+a']):t===K2?'a-0':t===K3?'a-a':P(['a+0','0+a','a-0','a-a','0+0']);
+  const a=f==='0+0'?0:R(1,9);
+  const q={'a+0':`${a} ＋ 0 ＝ □`,'0+a':`0 ＋ ${a} ＝ □`,'a-0':`${a} − 0 ＝ □`,'a-a':`${a} − ${a} ＝ □`,'0+0':'0 ＋ 0 ＝ □'}[f];
+  const ans=f==='a-a'?0:a;const p=prob({q,ans});
+  if(f==='a+0'||f==='0+a'||f==='0+0'){W(p,a+1,K1,'0をたしても数は変わりません。0は「1つもない」ことを表します。');
+    p.hint=['0は「1つもない」ことを表す数です。',`箱にボールが${a}こ。そこへ0こ入れる（何も入れない）と考えます。`,a?S.dots([a],{cap:`${a}こに、何も足さない`}):'<div class="cap">箱は空っぽのまま</div>','何も足さないので、数は変わりません。']}
+  else if(f==='a-0'){W(p,a-1,K2,'0をひく＝何も取らない、なので数は変わりません。');W(p,0,K2,'0をひいても0にはなりません。何も取らないので、そのままです。');
+    p.hint=['0は「1つもない」ことを表す数です。',`ボールが${a}こ。0こ取る（何も取らない）と考えます。`,S.dots([a],{cap:`${a}こから、何も取らない`}),'何も取らないので、数は変わりません。']}
+  else{W(p,a,K3,'全部取ると何も残りません。同じ数どうしのひき算は0になります。');W(p,1,K3,'全部取ると何も残りません。残りは「1つもない」＝0です。');
+    const cr=new Set([...Array(a).keys()]);
+    p.hint=[`${a}こから${a}こ、つまり全部を取ります。`,'全部取ると、残りは「1つもない」になります。',S.dots([a],{cross:cr,cap:'全部取ります'}),'残りは1つもない＝□'];}
+  p.sol=`${q.replace('□',ans)}　答えは <b>${ans}</b>`;return p});
+
+/* 1-06 20までのかず */
+unit('1-06','20までのかず',['十の位と一の位の取りちがえ','1つずれ','ならび方のきまり'],t=>{
+  const [K1,K2,K3]=['十の位と一の位の取りちがえ','1つずれ','ならび方のきまり'];
+  const sub=t===K3?'seq2':t===K1?P(['comp','dec','cnt']):t===K2?P(['comp','cnt','seq1']):P(['comp','dec','cnt','seq1','seq2']);
+  if(sub==='comp'){const b=R(1,9),ans=10+b;const p=prob({q:`10 と ${b} で □`,ans});
+    W(p,b*10+1,K1,'十の位と一の位が入れかわっています。10のまとまりの「1」は十の位に書きます。');
+    W(p,Number('10'+b),K1,`10と${b}を並べて書いています。10と${b}で、十の位が1、一の位が${b}です。`);
+    W(p,ans-1,K2,'1つ少なくなっています。');W(p,ans+1,K2,'1つ多くなっています。');
+    p.hint=[`10のまとまりと、ばらの${b}こをあわせた数です。`,'十の位に10のまとまりの数（1）、一の位にばらの数を書きます。',S.dots([10,b],{ring:true,cap:`10のまとまりと、ばら${b}こ`}),`十の位が1、一の位が${b}`];
+    p.sol=`10と${b}で <b>${ans}</b>`;return p}
+  if(sub==='dec'){const b=R(2,9),n=10+b;const p=prob({q:`${n} は 10 と □`,ans:b});
+    W(p,1,K1,'十の位の数字「1」を書いています。一の位の数を答えます。');W(p,n,K1,`${n}そのものを書いています。10を取った残りの数です。`);
+    W(p,b-1,K2,'1つ少なくなっています。');W(p,b+1,K2,'1つ多くなっています。');
+    p.hint=[`${n}を、10と□に分けます。`,`${n}の十の位は10のまとまり、一の位はばらの数です。`,S.dots([10,b],{ring:true,cap:`${n}＝10のまとまり＋ばら`}),`${n}の一の位の数字は？`];
+    p.sol=`${n}は10と <b>${b}</b>`;return p}
+  if(sub==='cnt'){const n=R(11,20);const p=prob({q:'●はいくつありますか。',fig:S.dots([n]),ans:n,key:'c6'+n+Math.random()});
+    if(n%10&&n!==11)W(p,(n%10)*10+1,K1,'十の位と一の位が入れかわっています。10のまとまりの「1」は十の位です。');
+    W(p,n-1,K2,'1つ少なくなっています。');W(p,n+1,K2,'1つ多くなっています。');
+    p.hint=['●を数えます。枠1つ分がちょうど10こです。','いっぱいの枠（10のまとまり）と、ばらの●に分けて考えます。',S.dots([n],{ring:true}),`10と${n-10}で いくつ？`];
+    p.sol=`10と${n-10}で <b>${n}</b>`;return p}
+  const step=sub==='seq2'?2:1,inc=Math.random()<.6;let st;
+  do{st=R(0,20)}while(inc?st+step*4>20:st-step*4<0);
+  const seq=[0,1,2,3,4].map(i=>inc?st+step*i:st-step*i),pos=R(2,4),ans=seq[pos];
+  const p=prob({q:`きまりにしたがって、□に入る数を答えましょう。<br>${seq.map((v,i)=>i===pos?'□':v).join('　')}`,ans});
+  if(step===2){W(p,inc?seq[pos-1]+1:seq[pos-1]-1,K3,`1ずつ変わると考えていませんか。となりどうしは${step}ずつちがいます。`);
+    if(pos<4)W(p,inc?seq[pos+1]-1:seq[pos+1]+1,K3,'となりどうしの差を確かめましょう。2ずつ変わっています。')}
+  W(p,ans-1,K2,'1つずれています。となりの数との差を確かめましょう。');W(p,ans+1,K2,'1つずれています。となりの数との差を確かめましょう。');
+  const pts={};seq.forEach((v,i)=>{if(i!==pos)pts[v]=''});
+  p.hint=['数がどのように変わっているか、となりどうしを比べます。',`${step}ずつ${inc?'大きく':'小さく'}なっています。`,S.nline(0,20,{major:5,lab:5,pts,arrow:ans,cap:'●が問題の数、▼が□の場所'}),`${seq[pos-1]} ${inc?'＋':'−'} ${step} ＝ □`];
+  p.sol=`${seq[pos-1]}${inc?'＋':'−'}${step}＝${ans}　答えは <b>${ans}</b>`;return p});
+
+/* 1-07 3つのかずのけいさん */
+unit('1-07','3つのかずのけいさん',['前から順に計算していない','記号の見まちがい','1つずれ'],t=>{
+  const [K1,K2,K3]=['前から順に計算していない','記号の見まちがい','1つずれ'];
+  const forms=t===K1?['--','-+']:['++','--','+-','-+'];let a,b,c,f,m,ans;
+  for(;;){f=P(forms);a=R(1,10);b=R(1,9);c=R(1,9);m=f[0]==='+'?a+b:a-b;ans=f[1]==='+'?m+c:m-c;
+    if(m<0||m>10||ans<0||ans>10)continue;if(t===K1&&f==='--'&&b<=c)continue;if(t===K1&&f==='-+'&&a-b-c<0)continue;break}
+  const o1=f[0]==='+'?'＋':'−',o2=f[1]==='+'?'＋':'−';const p=prob({q:`${a} ${o1} ${b} ${o2} ${c} ＝ □`,ans});
+  if(f==='--'&&b>c)W(p,a-(b-c),K1,`後ろの「${b}−${c}」を先に計算していませんか。前から順に、まず${a}−${b}を計算します。`);
+  if(f==='-+')W(p,a-(b+c),K1,`後ろの「${b}＋${c}」を先に計算していませんか。前から順に、まず${a}−${b}を計算します。`);
+  const alt={'++':a+b-c,'+-':a+b+c,'--':a-b+c,'-+':a+b+c}[f];if(alt>=0)W(p,alt,K2,'記号（＋と−）を見まちがえていませんか。もう一度、記号を確かめましょう。');
+  W(p,ans-1,K3,'1つずれています。1つずつ計算し直しましょう。');W(p,ans+1,K3,'1つずれています。1つずつ計算し直しましょう。');
+  let fig;if(f[0]==='+')fig=S.dots([a,b],{cap:`まず ${a}${o1}${b}（青${a}こ・オレンジ${b}こ）`});else{const cr=new Set();for(let i=a-b;i<a;i++)cr.add(i);fig=S.dots([a],{cross:cr,cap:`まず ${a}${o1}${b}（×を取る）`})}
+  p.hint=['3つの数の計算は、前から順に1つずつ計算します。',`まず ${a}${o1}${b} を計算し、その答えに ${o2}${c} をします。`,fig,`${a}${o1}${b}＝${m}、${m}${o2}${c}＝□`];
+  p.sol=`${a}${o1}${b}＝${m}、${m}${o2}${c}＝${ans}　答えは <b>${ans}</b>`;return p});
+
+/* 1-08 くりあがりのあるたしざん */
+unit('1-08','くりあがりのあるたしざん',['くりあがり忘れ','1つ少なく','1つ多く','ひき算をした'],t=>{
+  const [K1,K2,K3,K4]=['くりあがり忘れ','1つ少なく','1つ多く','ひき算をした'];
+  let a,b;do{a=R(2,9);b=R(2,9)}while(a+b<11||(t===K4&&[0,a+b-10,a+b-1,a+b+1].indexOf(Math.abs(a-b))>=0));const s=a+b,big=Math.max(a,b),sm=Math.min(a,b),need=10-big,rest=sm-need;
+  const story=Math.random()<.25;let q=`${a} ＋ ${b} ＝ □`,u='';if(story)[q,u]=P(ADD_T)(a,b);
+  const p=prob({q,ans:s});
+  W(p,s-10,K1,'答えが10より小さくなっています。10のまとまりができたこと（十の位の1）を忘れていませんか。');
+  W(p,Math.abs(a-b),K4,'ひき算をしています。「＋」「あわせて」は合わせる計算です。');
+  W(p,s-1,K2,'1つ少なくなっています。10のまとまりを作ったあとの残りを確かめましょう。');
+  W(p,s+1,K3,'1つ多くなっています。10のまとまりを作ったあとの残りを確かめましょう。');
+  p.hint=[story?`2つの数をあわせます。式は ${a}＋${b} です。${big}はあと${need}で10になります。`:`${a}と${b}をあわせた数です。${big}はあと${need}で10になります。`,
+    `10のまとまりを作ります。${sm}を${need}と${rest}に分けて、${big}と${need}で10にします。`,
+    S.dots(a>=b?[a,b]:[b,a],{ring:true,cap:`${big}こ（青）に${need}こ足すと、枠がいっぱい＝10`}),`${big}＋${need}＝10、10＋${rest}＝□`];
+  p.sol=`${big}＋${need}＝10、10＋${rest}＝${s}　答えは <b>${s}</b>${u}`;return p});
+
+/* 1-09 くりさがりのあるひきざん */
+unit('1-09','くりさがりのあるひきざん',['一の位で逆にひいた','1つ少なく','1つ多く','たし算をした'],t=>{
+  const [K1,K2,K3,K4]=['一の位で逆にひいた','1つ少なく','1つ多く','たし算をした'];
+  let a,b;do{a=R(11,18);b=R(2,9)}while(a%10>=b||a-b<1);const o=a%10,d=a-b;
+  const story=Math.random()<.25;let q=`${a} − ${b} ＝ □`,u='';if(story)[q,u]=P(SUB_T)(a,b);
+  const p=prob({q,ans:d});
+  W(p,10+(b-o),K1,`一の位で、${o}から${b}はひけないので、逆に${b}−${o}をしていませんか。10のまとまりからひきます。`);
+  W(p,b-o,K1,`一の位だけで${b}−${o}をしていませんか。10のまとまりからひきます。`);
+  W(p,a+b,K4,'たし算をしています。「−」「残りは」は取りさる計算です。');
+  W(p,d-1,K2,'1つ少なくなっています。10からひいた残りと、ばらの数をたし忘れていないか確かめましょう。');
+  W(p,d+1,K3,'1つ多くなっています。10からひいた残りを確かめましょう。');
+  const cr=new Set();for(let i=10-b;i<10;i++)cr.add(i);
+  p.hint=[`${a}から${b}を取ります。一の位の${o}からは${b}がひけません。`,`${a}を10と${o}に分け、10から${b}をひきます。`,
+    S.dots([10,o],{cross:cr,cap:`10のまとまりから${b}こ（×）を取ります`}),`10−${b}＝${10-b}、${10-b}＋${o}＝□`];
+  p.sol=`10−${b}＝${10-b}、${10-b}＋${o}＝${d}　答えは <b>${d}</b>${u}`;return p});
+
+/* 1-10 大きなかず */
+unit('1-10','大きなかず',['位の取りちがえ','100といくつの書き方','目もりの読みまちがい'],t=>{
+  const [K1,K2,K3]=['位の取りちがえ','100といくつの書き方','目もりの読みまちがい'];
+  const sub=t===K2?'hund':t===K3?'line':t===K1?P(['tens','digit','next']):P(['tens','hund','line','digit','next']);
+  if(sub==='tens'){let te,on;do{te=R(2,9);on=R(0,9)}while(te===on);const ans=te*10+on;
+    const p=prob({q:on?`10が${te}こと、1が${on}こで いくつですか。`:`10が${te}こで いくつですか。`,ans});
+    if(on)W(p,on*10+te,K1,'十の位と一の位が入れかわっています。10のまとまりの数は十の位に書きます。');
+    W(p,Number(`${te}0${on}`),K1,`${te}0と${on}を並べて書いています。十の位が${te}、一の位が${on}です。`);
+    W(p,te+on,K1,`10のまとまりを「1」として数えていませんか。10が${te}こで${te*10}です。`);
+    p.hint=['10のまとまりの数を十の位に、ばらの数を一の位に書きます。','10が1こで10、10が2こで20…と考えます。',S.blocks([{t:te,o:on}],{cap:`たば（10）が${te}こ、ばらが${on}こ`}),`十の位が${te}、一の位が${on}`];
+    p.sol=`<b>${ans}</b>`;return p}
+  if(sub==='hund'){const k=R(1,20),n=100+k;const p=prob({q:`「百${kan(k)}」を数字で書きましょう。`,ans:n});
+    W(p,Number('100'+k),K2,`100と${k}を並べて書いています。百${kan(k)}は100と${k}なので、3けたの数になります。`);
+    W(p,k,K2,'百の位の「1」を忘れています。');
+    p.hint=[`百${kan(k)}は、100と${k}をあわせた数です。`,`百の位に1、残りの${k}を${k<10?'一の位（十の位は0）':'十の位と一の位'}に書きます。`,S.nline(100,120,{major:5,lab:10,arrow:n,cap:'100から先の数のならび'}),`1 □ □（百の位は1）`];
+    p.sol=`百${kan(k)}＝ <b>${n}</b>`;return p}
+  if(sub==='line'){const s=10*R(3,10),v=s+R(1,19);if(v%10===0)return UNITS.find(u=>u.id==='1-10').gen(t);
+    const p=prob({q:'▼の目もりが表す数はいくつですか。',fig:S.nline(s,s+20,{major:5,lab:10,arrow:v}),ans:v});
+    W(p,v-1,K3,'目もりを1つずれて読んでいます。');W(p,v+1,K3,'目もりを1つずれて読んでいます。');
+    W(p,v+5,K3,'長い目もり（5）の数え方を確かめましょう。');if(v-5>0)W(p,v-5,K3,'長い目もり（5）の数え方を確かめましょう。');
+    W(p,(v%10)*10+Math.floor(v/10)%10,K1,'十の位と一の位が入れかわっています。');
+    const base=Math.floor(v/10)*10;
+    p.hint=['数字が書いてある目もりを手がかりにします。','小さい目もり1つは1、長い目もりは5ごとです。',S.nline(s,s+20,{major:5,lab:5,arrow:v,cap:'5ごとの数字を足した図'}),`${base}から ${v-base}目もり進んだところ`];
+    p.sol=`${base}＋${v-base}＝ <b>${v}</b>`;return p}
+  if(sub==='digit'){let n;do{n=R(21,99)}while(n%10===Math.floor(n/10)||n%10===0);const which=P(['十','一']),ans=which==='十'?Math.floor(n/10):n%10;
+    const p=prob({q:`${n} の${which}の位の数字は何ですか。`,ans});
+    W(p,which==='十'?n%10:Math.floor(n/10),K1,'十の位と一の位を取りちがえています。右はしが一の位、そのとなりが十の位です。');
+    p.hint=['数字の位置で位が決まります。','右はしが一の位、そのとなり（左）が十の位です。',S.blocks([{t:Math.floor(n/10),o:n%10}],{cap:`10のたば${Math.floor(n/10)}こ（十の位）、ばら${n%10}こ（一の位）`}),`${n} → 十の位 □、一の位 □`];
+    p.sol=`${n}の${which}の位は <b>${ans}</b>`;return p}
+  const base=P([60,70,80,90,95,98,99,100,105,110]),k=P([1,2,10]),ans=base+k;if(ans>120)return UNITS.find(u=>u.id==='1-10').gen(t);
+  const p=prob({q:`${base}より${k}大きい数はいくつですか。`,ans});
+  if(k===10)W(p,base+1,K1,'1大きい数を答えています。10大きい数は、十の位が1つ増えます。');
+  if(k===1)W(p,base+10,K1,'10大きい数を答えています。1大きい数は、一の位が1つ増えます。');
+  if(ans>=100)W(p,Number('100'+String(ans-100)),K2,'100をこえる数は、百の位が1の3けたの数です。100と残りの数を並べて書かないようにします。');
+  W(p,base-k,K1,`小さい数を答えています。${k}大きい数です。`);
+  const lo=Math.floor(base/10)*10-10;
+  p.hint=[`${base}から${k}進んだ数です。`,k===10?'10大きい数は、十の位が1つ増えます（100をこえることもあります）。':`数のならびで、${base}の${k===1?'つぎ':'2つ先'}の数です。`,S.nline(lo,lo+30,{major:5,lab:10,pts:{[base]:''},cap:'●がもとの数'}),`${base} ＋ ${k} ＝ □`];
+  p.sol=`${base}＋${k}＝ <b>${ans}</b>`;return p});
+
+/* 1-11 なんじ なんぷん */
+const fmtT=(h,m)=>`${h}時${m?m+'分':''}`;
+unit('1-11','なんじ なんぷん',['長い針と短い針の取りちがえ','「時」の読みまちがい（短い針）','「分」の読みまちがい（数字×5）'],t=>{
+  const [K1,K2,K3]=['長い針と短い針の取りちがえ','「時」の読みまちがい（短い針）','「分」の読みまちがい（数字×5）'];
+  const h=R(1,12);let m;
+  if(t===K2)m=P([35,40,45,50,55]);else if(t===K3)m=5*R(1,11);else if(t===K1)m=5*R(1,11);
+  else{const r=Math.random();m=r<.2?0:r<.4?30:r<.9?5*R(1,11):R(1,59)}
+  const p=prob({type:'time',q:m===0?'何時ですか。':'何時何分ですか。',fig:S.clock(h,m),ans:`${h}:${m}`,key:`clk${h}:${m}`});
+  if(m%5===0){const sh=m===0?12:m/5;W(p,`${sh}:${h*5%60}`,K1,'長い針と短い針を取りちがえています。短い針（短くて太い）が「時」、長い針が「分」です。')}
+  if(m>=30)W(p,`${h%12+1}:${m}`,K2,`短い針は${h%12+1}の近くにありますが、まだ${h%12+1}を通りすぎていません。通りすぎた数字（${h}）を読みます。`);
+  if(m>0&&m%5===0)W(p,`${h}:${m/5}`,K3,`長い針がさしている数字（${m/5}）をそのまま「分」にしています。数字1つで5分なので、${m/5}は${m}分です。`);
+  if(m>0&&m%5!==0){W(p,`${h}:${m-1}`,K3,'小さい目もりを1つずれて読んでいます。');W(p,`${h}:${m+1}`,K3,'小さい目もりを1つずれて読んでいます。')}
+  p.hint=['短い針は「時」、長い針は「分」を表します。',`短い針が2つの数字の間にあるときは、通りすぎたほうの数字を読みます。長い針は、小さい目もり1つが1分、数字1つで5分です。`,
+    S.clock(h,m,{min:true,cap:'外側のオレンジの数字が「分」'}),`短い針は ${h}${m?`と${h%12+1}の間`:''} → ${h}時。長い針は ${m%5?`${Math.floor(m/5)||12}から${m%5}目もり`:(m?m/5:12)}${m%5?'':'をさす'} → □分`];
+  p.sol=`<b>${fmtT(h,m)}</b>`;return p});
+
+/* 1-12 どちらがながい・おおい・ひろい */
+unit('1-12','どちらがながい・おおい・ひろい',['端をそろえずにくらべた','入れ物の高さだけでくらべた','形の長さだけでくらべた'],t=>{
+  const [K1,K2,K3]=['端をそろえずにくらべた','入れ物の高さだけでくらべた','形の長さだけでくらべた'];
+  const sub=t===K1?'len':t===K2?'vol':t===K3?'area':P(['len','vol','area']);const L=['あ','い'];
+  if(sub==='len'){const same=Math.random()<.2;const sL=R(4,8),lL=same?sL:sL+R(1,2);const shortStart=lL-sL+R(1,3);
+    const top=Math.random()<.5;const rows=top?[{s:shortStart,l:sL},{s:0,l:lL}]:[{s:0,l:lL},{s:shortStart,l:sL}];
+    const shortLab=top?'あ':'い',longLab=top?'い':'あ';const cs=22,cols=Math.max(12,...rows.map(r=>r.s+r.l));
+    const draw=(rs,aligned)=>{let s='';rs.forEach((r,i)=>{const y=12+i*44;for(let c=0;c<cols;c++)s+=`<rect x="${36+c*cs}" y="${y}" width="${cs}" height="${cs}" class="cell"/>`;
+      const st=aligned?0:r.s;s+=`<rect x="${36+st*cs}" y="${y+4}" width="${r.l*cs}" height="${cs-8}" rx="4" class="f${i+1}"/><text x="16" y="${y+16}" class="tb">${L[i]}</text>`;
+      if(aligned)s+=`<text x="${36+r.l*cs+14}" y="${y+16}" class="ta">${r.l}</text>`});return S.svg(36+cols*cs+24,100,s)};
+    const ans=same?'同じ':longLab;const p=prob({type:'choice',choices:['あ','い','同じ'],q:'あといの テープ、長いのはどちらですか。',fig:draw(rows,false),ans,key:'len'+JSON.stringify(rows)});
+    W(p,same?(rows[0].s+rows[0].l>rows[1].s+rows[1].l?'あ':'い'):shortLab,K1,'右の端だけを見ていませんか。左の端がそろっていないので、ますの数（いくつ分）で比べます。');
+    if(!same)W(p,'同じ',K1,'ますの数を数えて比べましょう。');
+    p.hint=['長さは、端から端までの長さで比べます。','端がそろっていないときは、ますの数（いくつ分）で比べます。',draw(rows,true)+'<div class="cap">左の端をそろえた図（数字はますの数）</div>',`あは ます${rows[0].l}こ分、いは ます${rows[1].l}こ分`];
+    p.sol=same?`どちらも${sL}こ分で <b>同じ</b>`:`あは${rows[0].l}こ分、いは${rows[1].l}こ分なので <b>${longLab}</b> が長い`;return p}
+  if(sub==='vol'){let ct,cw;do{ct=R(3,7);cw=R(4,9)}while(cw<=ct);const tallFirst=Math.random()<.5;
+    const items=tallFirst?[{tall:true,c:ct},{tall:false,c:cw}]:[{tall:false,c:cw},{tall:true,c:ct}];
+    const cup=(x,y)=>`<path d="M${x} ${y}h16l-2 18h-12z" class="sh2"/><path d="M${x+1.5} ${y+5}h13l-1.5 13h-10z" class="wat"/>`;
+    let s='';items.forEach((it,i)=>{const x=20+i*170;
+      if(it.tall)s+=`<rect x="${x+40}" y="10" width="34" height="110" rx="6" class="sh2"/><rect x="${x+43}" y="40" width="28" height="77" class="wat"/>`;
+      else s+=`<rect x="${x+12}" y="62" width="90" height="58" rx="6" class="sh2"/><rect x="${x+15}" y="76" width="84" height="41" class="wat"/>`;
+      s+=`<text x="${x+57}" y="142" class="tb">${L[i]}</text>`;for(let k=0;k<it.c;k++)s+=cup(x+(k%5)*22,152+Math.floor(k/5)*24)});
+    const fig=S.svg(360,204,s,'同じコップに水を移したようす');const ans=L[items.findIndex(it=>!it.tall)],tallLab=L[items.findIndex(it=>it.tall)];
+    const p=prob({type:'choice',choices:['あ','い','同じ'],q:'水が多く入っているのは、あといのどちらですか。',fig,ans,key:'vol'+JSON.stringify(items)});
+    W(p,tallLab,K2,'入れ物の高さ（水の高さ）だけで比べていませんか。入れ物の太さがちがうので、同じコップに移した数で比べます。');W(p,'同じ',K2,'コップの数を数えて比べましょう。');
+    p.hint=['水のかさ（量）を比べます。','入れ物の形がちがうときは、同じ大きさのコップに移して、何杯分かで比べます。',fig,`あは${items[0].c}杯分、いは${items[1].c}杯分`];
+    p.sol=`あは${items[0].c}杯分、いは${items[1].c}杯分なので <b>${ans}</b> が多い`;return p}
+  let th,tw,cp,cq;for(;;){th=R(1,2);tw=R(6,9);cp=R(3,5);cq=R(3,5);if(cp*cq>th*tw&&Math.max(cp,cq)<tw)break}
+  const thinFirst=Math.random()<.5;const sh=thinFirst?[[tw,th],[cp,cq]]:[[cp,cq],[tw,th]];const cs=18;
+  const draw=num=>{let s='';let x=26;sh.forEach(([w,h],i)=>{for(let r=0;r<h;r++)for(let c=0;c<w;c++){s+=`<rect x="${x+c*cs}" y="${16+r*cs}" width="${cs}" height="${cs}" class="f${i+1}"/>`;if(num)s+=`<text x="${x+c*cs+cs/2}" y="${16+r*cs+13}" style="font-size:10px;fill:#fff;text-anchor:middle">${r*w+c+1}</text>`}
+    s+=`<text x="${x-14}" y="30" class="tb">${L[i]}</text>`;x+=w*cs+40});return S.svg(x,16+5*cs+10,s)};
+  const ans=thinFirst?'い':'あ',thinLab=thinFirst?'あ':'い';
+  const p=prob({type:'choice',choices:['あ','い','同じ'],q:'広いのは、あといのどちらですか。',fig:draw(false),ans,key:'area'+JSON.stringify(sh)});
+  W(p,thinLab,K3,'横の長さだけで比べていませんか。広さは、ますがいくつ分あるかで比べます。');W(p,'同じ',K3,'ますの数を数えて比べましょう。');
+  p.hint=['広さを比べます。','同じ大きさのますが、いくつ分あるかを数えて比べます。',draw(true),`あは${sh[0][0]*sh[0][1]}こ分、いは${sh[1][0]*sh[1][1]}こ分`];
+  p.sol=`あは${sh[0][0]*sh[0][1]}こ分、いは${sh[1][0]*sh[1][1]}こ分なので <b>${ans}</b> が広い`;return p});
+
+/* 1-13 かたちあそび */
+const SHAPE_Q=[
+  {q:'どの向きにも転がる形はどれですか。',a:'ball',w:[['cyl',0,'つつの形は、横にしたときだけ転がります。どの向きにも転がるのはボールの形です。']]},
+  {q:'平らなところがなく、積み重ねられない形はどれですか。',a:'ball',w:[['cyl',0,'つつの形には平らな面が2つあり、立てれば積めます。']]},
+  {q:'横にすると転がり、立てると積み重ねられる形はどれですか。',a:'cyl',w:[['ball',0,'ボールの形は立てることができず、積めません。'],['box',0,'はこの形はどの向きでも転がりません。']]},
+  {q:'平らな面だけでできていて、どの面も真四角（正方形）の形はどれですか。',a:'cube',w:[['box',1,'はこの形には、長四角（長方形）の面があります。']]},
+  {q:'面をうつしとると、長四角（長方形）がかける形はどれですか。',a:'box',w:[['cube',1,'さいころの形の面は、すべて真四角です。']]},
+  {q:'面をうつしとると、まる（円）がかける形はどれですか。',a:'cyl',w:[['ball',2,'ボールの形には平らな面がないので、うつしとれません。']]},
+  {q:'どの面をうつしとっても、真四角だけがかける形はどれですか。',a:'cube',w:[['box',1,'はこの形の面には、長四角もあります。']]}];
+unit('1-13','かたちあそび',['転がる・積めるの混同','面の形（真四角・長四角）の混同','うつしとった形の混同'],t=>{
+  const ks=['転がる・積めるの混同','面の形（真四角・長四角）の混同','うつしとった形の混同'];
+  const pool=t?SHAPE_Q.filter(x=>x.w.some(w=>ks[w[1]]===t)):SHAPE_Q;const Q=P(pool);
+  const order=SH(['box','cube','cyl','ball']),labs=['あ','い','う','え'],lab=k=>labs[order.indexOf(k)];
+  const draw=names=>{let s='';order.forEach((k,i)=>{const x=6+i*88;s+=S.shape(k,x,6)+`<text x="${x+40}" y="104" class="tb">${labs[i]}</text>`;if(names)s+=`<text x="${x+40}" y="122" class="t">${SHAPE_NAME[k]}</text>`});return S.svg(360,names?130:112,s)};
+  const p=prob({type:'choice',choices:labs.slice(),q:Q.q,fig:draw(false),ans:lab(Q.a),key:Q.q+order.join()});
+  Q.w.forEach(([k,ki,m])=>W(p,lab(k),ks[ki],m));
+  p.hint=['形の特ちょう（平らな面があるか、まるい部分があるか）に注目します。','はこ：平らな面だけ（長四角の面がある）／さいころ：平らな面だけ（全部真四角）／つつ：平らな面2つとまるい部分／ボール：まるい部分だけ',draw(true),`答えは「${SHAPE_NAME[Q.a]}」の形。それはどの記号？`];
+  p.sol=`「${SHAPE_NAME[Q.a]}」の形なので <b>${lab(Q.a)}</b>`;return p});
+
+/* 1-14 えグラフ */
+const FRUIT=['🍎','🍌','🍇','🍓','🍊','🍑'];
+unit('1-14','えグラフ',['見た目の大きさでくらべた','数えまちがい','ちがいをたし算で出した'],t=>{
+  const [K1,K2,K3]=['見た目の大きさでくらべた','数えまちがい','ちがいをたし算で出した'];
+  const nf=R(3,4),fr=SH(FRUIT).slice(0,nf);let cnt;do{cnt=fr.map(()=>R(2,8))}while(new Set(cnt).size<nf);
+  const graph=(nums)=>{const cw=50,ch=30,H=8*ch+50;let s=`<line x1="10" y1="${8*ch+10}" x2="${20+nf*cw}" y2="${8*ch+10}" class="ln"/>`;
+    fr.forEach((f,i)=>{const x=20+i*cw+cw/2;for(let k=0;k<cnt[i];k++)s+=`<text x="${x}" y="${8*ch+10-ch/2-k*ch}" class="em">${f}</text>`;
+      s+=`<text x="${x}" y="${8*ch+34}" class="em">${f}</text>`;if(nums)s+=`<text x="${x}" y="${8*ch+10-cnt[i]*ch-6}" class="ta">${cnt[i]}</text>`});return S.svg(30+nf*cw,H,s)};
+  const sub=t===K1?'scat':t===K3?'diff':t===K2?P(['count','diff']):P(['scat','count','diff','max']);
+  if(sub==='scat'){const mx=Math.max(...cnt),mi=cnt.indexOf(mx);let bi;do{bi=R(0,nf-1)}while(bi===mi);
+    const pos=SH([...Array(40).keys()]);let s='',pi=0;fr.forEach((f,i)=>{for(let k=0;k<cnt[i];k++){const c=pos[pi++],x=24+(c%8)*42+R(-6,6),y=24+Math.floor(c/8)*40+R(-5,5);
+      s+=`<text x="${x}" y="${y}" class="em" style="font-size:${i===bi?40:20}px">${f}</text>`}});
+    const p=prob({type:'choice',choices:fr.slice(),q:'いちばん数が多いくだものはどれですか。',fig:S.svg(360,220,s),ans:fr[mi],key:'scat'+fr+cnt+Math.random()});
+    W(p,fr[bi],K1,'絵が大きくて目立つものを選んでいませんか。数は、1つずつ数えるか、ならべてそろえて比べます。');
+    p.hint=['それぞれのくだものの数を比べます。絵の大きさは関係ありません。','同じ大きさの絵にして、下からならべてそろえると、高さで比べられます。',graph(true)+'<div class="cap">ならべてそろえた絵グラフ</div>',fr.map((f,i)=>`${f}${cnt[i]}`).join('、')];
+    p.sol=`${fr[mi]}が${mx}こでいちばん多い　答えは <b>${fr[mi]}</b>`;return p}
+  if(sub==='max'){const mx=Math.max(...cnt),mi=cnt.indexOf(mx);const p=prob({type:'choice',choices:fr.slice(),q:'いちばん数が多いくだものはどれですか。',fig:graph(false),ans:fr[mi],key:'max'+fr+cnt});
+    p.hint=['絵グラフでは、高さで数を比べます。','いちばん高く積まれているものが、いちばん多いです。',graph(true),fr.map((f,i)=>`${f}${cnt[i]}`).join('、')];
+    p.sol=`<b>${fr[mi]}</b>（${mx}こ）`;return p}
+  if(sub==='count'){const i=R(0,nf-1);const p=prob({q:`${fr[i]} はいくつありますか。`,fig:graph(false),ans:cnt[i],key:'cnt'+fr+cnt+i});
+    W(p,cnt[i]-1,K2,'1つ少なくなっています。下から1つずつ数えましょう。');W(p,cnt[i]+1,K2,'1つ多くなっています。いちばん下の名前の絵は数に入れません。');
+    p.hint=[`${fr[i]}の列だけを見ます。`,'下から順に1つずつ数えます。いちばん下（線の下）の絵は名前なので数えません。',graph(true),`${fr[i]}の列の高さを数えると？`];
+    p.sol=`<b>${cnt[i]}</b>こ`;return p}
+  let i,j;do{i=R(0,nf-1);j=R(0,nf-1)}while(cnt[i]<=cnt[j]);const d=cnt[i]-cnt[j];
+  const p=prob({q:`${fr[i]} は ${fr[j]} より何こ多いですか。`,fig:graph(false),ans:d,key:'diff'+fr+cnt+i+j});
+  W(p,cnt[i]+cnt[j],K3,'たし算をしています。「何こ多い」（ちがい）は、ひき算で求めます。');
+  W(p,d-1,K2,'1つずれています。それぞれの数を数え直しましょう。');W(p,d+1,K2,'1つずれています。それぞれの数を数え直しましょう。');
+  p.hint=[`${fr[i]}と${fr[j]}の数のちがいを求めます。`,'「何こ多い」は、ちがいなのでひき算です。高さの差を見てもわかります。',graph(true),`${cnt[i]} − ${cnt[j]} ＝ □`];
+  p.sol=`${cnt[i]}−${cnt[j]}＝${d}　答えは <b>${d}</b>こ`;return p});
+
+/* 1-15 なんじゅう＋いくつ */
+unit('1-15','なんじゅう＋いくつ',['十の位と一の位をまぜた','十のまとまりを忘れた','1つずれ'],t=>{
+  const [K1,K2,K3]=['十の位と一の位をまぜた','十のまとまりを忘れた','1つずれ'];
+  const f=t===K1?P(['To+o','To-o']):t===K2?P(['T+o','T+T','T-T']):t===K3?P(['To+o','To-o','To-o0']):P(['T+o','To+o','To-o','T+T','T-T','To-o0']);
+  let a,b,ans,q,fig,h4,h5;
+  if(f==='T+o'){a=10*R(2,9);b=R(1,9);ans=a+b}
+  else if(f==='To+o'){do{a=R(21,95);b=R(1,8)}while(a%10===0||a%10+b>9);ans=a+b}
+  else if(f==='To-o'){do{a=R(21,99);b=R(1,8)}while(a%10<=b||a%10===0||(t===K1&&Math.floor(a/10)<=b));ans=a-b}
+  else if(f==='To-o0'){do{a=R(21,99)}while(a%10===0);b=a%10;ans=a-b}
+  else if(f==='T+T'){do{a=10*R(1,9);b=10*R(1,9)}while(a+b>100);ans=a+b}
+  else{do{a=10*R(2,10);b=10*R(1,9)}while(b>=a);ans=a-b}
+  const plus=f.indexOf('+')>=0,op=plus?'＋':'−';q=`${a} ${op} ${b} ＝ □`;const p=prob({q,ans});
+  const at=Math.floor(a/10),ao=a%10;
+  if(f==='T+o'){W(p,at+b,K2,`${a}は10のまとまりが${at}こです。${at}${op}${b}としていませんか。`);W(p,b*10+at,K1,'十の位と一の位が入れかわっています。');
+    h5=`十の位は${at}、一の位は${b} → □`}
+  if(f==='To+o'){W(p,a+b*10,K1,`${b}を十の位にたしています。一の位どうし（${ao}＋${b}）を計算します。`);W(p,ans-1,K3,'1つ少なくなっています。');W(p,ans+1,K3,'1つ多くなっています。');
+    h5=`一の位：${ao}＋${b}＝${ao+b}、十の位は${at}のまま → □`}
+  if(f==='To-o'){if(at>b)W(p,a-b*10,K1,`${b}を十の位からひいています。一の位どうし（${ao}−${b}）を計算します。`);W(p,ans-1,K3,'1つ少なくなっています。');W(p,ans+1,K3,'1つ多くなっています。');
+    h5=`一の位：${ao}−${b}＝${ao-b}、十の位は${at}のまま → □`}
+  if(f==='To-o0'){W(p,at,K2,`十の位の数字だけを書いています。10が${at}こで${at*10}です。`);W(p,ans-1,K3,'1つずれています。');W(p,ans+1,K3,'1つずれています。');
+    h5=`一の位：${ao}−${b}＝0、十の位は${at}のまま → □`}
+  if(f==='T+T'||f==='T-T'){const bt=b/10,r=plus?at+bt:at-bt;W(p,r,K2,`10のまとまりの数（${r}）だけを書いています。10が${r}こで${r*10}です。`);
+    h5=`10が ${at}こ ${op} ${bt}こ ＝ ${r}こ → □`}
+  const bt=Math.floor(b/10),bo=b%10;
+  h4=plus?S.blocks([{t:at,o:ao},{t:bt,o:bo}],{cap:'たば＝10、■＝1'}):S.blocks([{t:at,o:ao}],{cap:`${a}（たば＝10、■＝1）から${b}を取ります`});
+  p.hint=['10のまとまり（十の位）と、ばら（一の位）に分けて考えます。','十の位どうし、一の位どうしを計算します。',h4,h5];
+  p.sol=`${q.replace('□',ans)}　答えは <b>${ans}</b>`;return p});
+
+/* 1-16 ぶんしょうだい */
+const NAMES=['ゆいさん','はるとさん','あおいさん','そうたさん','みおさん'];
+unit('1-16','ぶんしょうだい',['「ちがい」をたし算にした','たし算・ひき算のえらびまちがい','「番目」と「何人」の混同'],t=>{
+  const [K1,K2,K3]=['「ちがい」をたし算にした','たし算・ひき算のえらびまちがい','「番目」と「何人」の混同'];
+  const sub=t===K1?'diff':t===K2?P(['add','sub','hokan']):t===K3?P(['ord1','ord2','ord3']):P(['add','sub','diff','hokan','ord1','ord2','ord3']);
+  if(sub==='add'){const a=R(2,12),b=R(2,9);const [q,u]=P(ADD_T)(a,b);const p=prob({q,ans:a+b});
+    W(p,Math.abs(a-b),K2,'ひき算をしています。「あわせて」「全部で」「〜になりました（増えた）」はたし算です。');
+    p.hint=['何を求めるのか確かめます。全部の数（合わせた数）を求めます。','「あわせて」「全部で」「増えると」はたし算です。',S.dots([a,b],{cap:`${a}と${b}をあわせる`}),`${a} ＋ ${b} ＝ □`];
+    p.sol=`${a}＋${b}＝${a+b}　答えは <b>${a+b}</b>${u}`;return p}
+  if(sub==='sub'||sub==='hokan'){const a=R(5,18),b=R(2,a-1);let q,u;
+    if(sub==='sub')[q,u]=P(SUB_T)(a,b);else{q=`子どもが${a}人います。いすは${b}こです。1人1こずつすわると、すわれない子どもは何人ですか。`;u='人'}
+    const p=prob({q,ans:a-b});W(p,a+b,K2,sub==='sub'?'たし算をしています。「残りは」は取ったあとの数なので、ひき算です。':'たし算をしています。すわれない子＝子どもの数からいすの数をひいた数です。');
+    const cr=new Set();for(let i=a-b;i<a;i++)cr.add(i);
+    p.hint=[sub==='sub'?'何を求めるのか確かめます。取ったあとの残りの数です。':'何を求めるのか確かめます。いすが足りない分の人数です。',sub==='sub'?'「残りは」はひき算です。':'子どもといすを1つずつ組にして、組にならない子どもの数を考えます（ひき算）。',
+      S.dots([a],{cross:cr,cap:sub==='sub'?`${a}から${b}を取る`:`${a}人のうち${b}人（×）はすわれる`}),`${a} − ${b} ＝ □`];
+    p.sol=`${a}−${b}＝${a-b}　答えは <b>${a-b}</b>${u}`;return p}
+  if(sub==='diff'){const a=R(5,15),b=R(2,a-1);const it=P([['赤い風船','青い風船','こ','あります'],['金魚','めだか','ひき','います'],['男の子','女の子','人','います'],['大きいボール','小さいボール','こ','あります']]);
+    const q=`${it[0]}が${a}${it[2]}、${it[1]}が${b}${it[2]}${it[3]}。${it[0]}は${it[1]}より何${it[2]}多いですか。`,u=it[2];
+    const p=prob({q,ans:a-b});W(p,a+b,K1,'たし算をしています。「何こ多い」「ちがいは」は、2つの数を比べるのでひき算です。');
+    p.hint=['何を求めるのか確かめます。2つの数のちがいです。','「何こ多い」「ちがい」はひき算です。1つずつ組にして、あまった数を考えます。',
+      S.dots([b,a-b],{cap:`${it[0]}${a}のうち、${b}は${it[1]}と組になる（オレンジがあまり）`}),`${a} − ${b} ＝ □`];
+    p.sol=`${a}−${b}＝${a-b}　答えは <b>${a-b}</b>${u}`;return p}
+  const nm=P(NAMES);
+  if(sub==='ord1'){const k=R(2,8),r=R(2,8),n=k+r;const q=`子どもが1列にならんでいます。${nm}は前から${k}番目で、${nm}の後ろには${r}人います。みんなで何人ですか。`;
+    const p=prob({q,ans:n});W(p,n+1,K3,`${nm}を2回数えていませんか。前から${k}番目なので、${nm}までで${k}人です。`);W(p,n-1,K3,`「前から${k}番目」は${nm}も入れて${k}人です。`);
+    const row=[];for(let i=0;i<n;i++)row.push(i===k-1?'👧':'🧒');
+    p.hint=[`${nm}までの人数と、${nm}の後ろの人数をあわせます。`,`「前から${k}番目」は、${nm}をふくめて前に${k}人いるということです。`,S.row(row,{hl:new Set([k-1]),nums:row.map((_,i)=>i+1)}),`${k} ＋ ${r} ＝ □`];
+    p.sol=`${k}＋${r}＝${n}　答えは <b>${n}</b>人`;return p}
+  const n=R(6,9),k=R(2,n-1),back=sub==='ord2',ans=back?n-k:k-1;
+  const q=`${n}人が1列にならんでいます。${nm}は前から${k}番目です。${nm}の${back?'後ろ':'前'}には何人いますか。`;
+  const p=prob({q,ans});W(p,ans+1,K3,`${nm}自身も数えていませんか。${back?'後ろ':'前'}にいる人だけを数えます。`);
+  if(back)W(p,n+k,K2,`たし算をしています。全体の${n}人から、${nm}までの${k}人をひきます。`);
+  const row=[];for(let i=0;i<n;i++)row.push(i===k-1?'👧':'🧒');const hs=new Set();for(let i=0;i<n;i++)if(back?i>k-1:i<k-1)hs.add(i);
+  p.hint=[`${nm}より${back?'後ろ':'前'}にいる人だけを数えます。`,'「何番目」は1つの場所、「何人」は数のまとまりです。',S.row(row,{hl:hs,nums:row.map((_,i)=>i+1),cap:'👧が'+nm}),back?`${n} − ${k} ＝ □`:`${k} − 1 ＝ □`];
+  p.sol=(back?`${n}−${k}＝${ans}`:`${k}−1＝${ans}`)+`　答えは <b>${ans}</b>人`;return p});
+</script>
+
+<!-- ===== 画面・記録 ===== -->
+<script>
+"use strict";
+const GRADES=[1,2,3,4,5,6];
+const KEY='sansu-v1';
+let DB=load();
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.units)return d}catch(e){}return{v:1,units:{}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function rec(id){if(!DB.units[id])DB.units[id]={n:0,first:0,hint:[0,0,0,0,0],ng:0,unk:0,kinds:{},last:0};return DB.units[id]}
+const U=id=>UNITS.find(u=>u.id===id);
+const rate=r=>r&&r.n?Math.round(r.first/r.n*100):null;
+const color=r=>{const v=rate(r);return v==null?'gray':v<60?'red':v<90?'yel':'grn'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $app=document.getElementById('app');
+const today=()=>{const d=new Date();return `${d.getMonth()+1}/${d.getDate()}`};
+
+/* 苦手のリスト（まちがいの種類ごと） */
+function weakList(){const L=[];for(const id in DB.units){const r=DB.units[id];if(!U(id))continue;for(const k in r.kinds){const x=r.kinds[k];if(x.n>0&&x.st<3)L.push({id,k,n:x.n,last:x.last})}}
+  return L.sort((a,b)=>b.last-a.last||b.n-a.n)}
+
+/* ---------- ホーム ---------- */
+function home(){
+  const wl=weakList();
+  $app.innerHTML=`<header class="bar"><h1>算数ふくしゅう</h1><button class="back" onclick="settings()" aria-label="設定">⚙</button></header>
+  <div class="grades">${GRADES.map(g=>{const us=UNITS.filter(u=>u.grade===g);
+    return `<button class="grade" ${us.length?'':'disabled'} onclick="units(${g})">${g}年生<small>${us.length?us.length+'単元':'準備中'}</small></button>`}).join('')}</div>
+  <div class="card"><b>苦手ふくしゅう</b><div class="mu">${wl.length?`苦手なまちがい ${wl.length}種類。似た問題に変えて10問出します。`:'まだ苦手はありません。まちがえた種類がここにたまります。'}</div>
+  ${wl.slice(0,4).map(w=>`<div class="mu">・${esc(U(w.id).name)}：${esc(w.k)}（${w.n}回）</div>`).join('')}
+  <button class="big" ${wl.length||lowUnits().length?'':'disabled'} onclick="startWeak()">苦手ふくしゅうを始める</button></div>
+  <p class="mu">スマホのホーム画面に追加すると、電波がなくても使えます（iPhone：Safariの共有ボタン →「ホーム画面に追加」）。</p>`;
+  scrollTo(0,0)}
+function lowUnits(){return UNITS.filter(u=>{const r=DB.units[u.id];return r&&r.n&&rate(r)<90})}
+
+/* ---------- 単元一覧 ---------- */
+function units(g){
+  const us=UNITS.filter(u=>u.grade===g);
+  $app.innerHTML=`<header class="bar"><button class="back" onclick="home()">‹</button><h1>${g}年生</h1></header>
+  <div class="legend"><span style="--c:var(--gray)">未学習</span><span style="--c:var(--red)">60%未満</span><span style="--c:var(--yel)">60〜89%</span><span style="--c:var(--grn)">90%以上</span></div>
+  ${us.map(u=>{const r=DB.units[u.id],v=rate(r);return `<button class="unit" onclick="start('${u.id}')"><span class="dot c-${color(r)}"></span>
+    <span class="nm">${esc(u.name)}<small>${u.id}${r&&r.n?`　${r.n}問　最終 ${r.lastD||''}`:''}</small></span><span class="rt">${v==null?'—':v+'%'}</span></button>`}).join('')}
+  <p class="mu">％は「1回目で正解した割合」です。</p>`;
+  scrollTo(0,0)}
+
+/* ---------- 問題 ---------- */
+let Q=null; // セッション
+function start(id){Q={mode:'unit',back:()=>units(U(id).grade),plan:Array.from({length:10},()=>({id,t:null})),i:0,res:[],seen:new Set()};next()}
+function startWeak(){const wl=weakList();let plan=[];
+  if(wl.length){for(let i=0;plan.length<10;i++){const w=wl[i%wl.length];plan.push({id:w.id,t:w.k})}}
+  const low=lowUnits().sort((a,b)=>rate(DB.units[a.id])-rate(DB.units[b.id]));
+  if(!wl.length&&low.length){for(let i=0;plan.length<10;i++)plan.push({id:low[i%low.length].id,t:null})}
+  if(!plan.length)return;
+  Q={mode:'weak',back:home,plan,i:0,res:[],seen:new Set()};next()}
+function gen(id,t){const u=U(id);let p;for(let k=0;k<30;k++){p=u.gen(t);if(!Q.seen.has(p.key))break}Q.seen.add(p.key);return p}
+function next(){if(Q.i>=Q.plan.length)return result();
+  const pl=Q.plan[Q.i];const p=gen(pl.id,pl.t);
+  Q.cur={p,id:pl.id,t:pl.t,stage:0,cause:'',val:p.type==='time'?['','']:[''],box:0,done:false,miss:[],xch:new Set(),last:''};
+  draw()}
+function draw(){const c=Q.cur,p=c.p,u=U(c.id);
+  const ansArea=p.type==='choice'
+    ?`<div class="choices">${p.choices.map(ch=>`<button class="choice${c.xch.has(ch)?' x':''}" ${c.done||c.xch.has(ch)?'disabled':''} onclick="pick(this)" data-v="${esc(ch)}">${esc(ch)}</button>`).join('')}</div>`
+    :p.type==='time'
+      ?`<div class="ansrow" id="ar"><span class="box sm${c.box===0?' on':''}" onclick="selBox(0)">${c.val[0]}</span>時<span class="box sm${c.box===1?' on':''}" onclick="selBox(1)">${c.val[1]}</span>分</div><div class="cap">□をタップすると、入れる場所を変えられます</div>`
+      :`<div class="ansrow" id="ar"><span class="box on">${c.val[0]}</span></div>`;
+  const hints=[];
+  if(c.stage>=1&&c.cause)hints.push(`<div class="hint"><span class="hl">① まちがいの原因</span>${c.cause}</div>`);
+  const lab=['② 問題の読み直し','③ 考え方','④ 図で見る','⑤ 途中の式'];
+  for(let s=2;s<=Math.min(c.stage,5);s++)hints.push(`<div class="hint"><span class="hl">${lab[s-2]}</span>${s===4?`<div class="fig">${p.hint[2]}</div>`:p.hint[s-2]}</div>`);
+  let fb='';
+  if(c.done){fb=c.ok?`<div class="fb ok"><b>○ 正解！</b>${c.stage?`（ヒント${c.stage}段目まで見て正解）`:''}<div class="sol">${p.sol}</div></div>`
+                   :`<div class="fb ng"><b>答えと解き方</b><div class="sol">${p.sol}</div></div>`}
+  else if(c.last)fb=`<div class="fb ng"><b>✕ ${esc(c.last)}</b>　${c.stage>=5?'もう一度まちがえると答えを表示します。':''}</div>`;
+  $app.innerHTML=`<div class="qwrap"><header class="bar"><button class="back" onclick="quit()">‹</button><h1>${esc(u.name)}<div class="mu">${Q.mode==='weak'?'苦手ふくしゅう・':''}${Q.i+1} / ${Q.plan.length}</div></h1></header>
+  <div class="prog"><i style="width:${Q.i/Q.plan.length*100}%"></i></div>
+  <div class="qtext">${p.q}</div>${p.fig?`<div class="fig">${p.fig}</div>`:''}
+  ${ansArea}${fb}${hints.join('')}
+  ${c.done?'':`<div class="tools"><button onclick="moreHint()" ${c.stage>=5?'disabled':''}>ヒント</button><button onclick="giveUp()">答えを見る</button></div>`}
+  </div>
+  <div class="pad"><div class="in">${c.done?`<button class="nx" onclick="Q.i++;next()">${Q.i+1>=Q.plan.length?'結果を見る':'次へ'}</button>`
+    :p.type==='choice'?'<div class="mu" style="grid-column:1/-1;text-align:center">上の選択肢から選んでください</div>'
+    :[7,8,9,4,5,6,1,2,3].map(n=>`<button onclick="key(${n})">${n}</button>`).join('')+`<button class="del" onclick="key('d')">⌫</button><button onclick="key(0)">0</button><button class="ent" onclick="submit()">決定</button>`}</div></div>`;
+  if(c.done||c.stage)setTimeout(()=>{const hs=document.querySelectorAll('.hint');const e=c.done?document.querySelector('.fb'):hs[hs.length-1];if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'})},30)}
+function selBox(i){if(Q.cur.done)return;Q.cur.box=i;draw()}
+function key(k){const c=Q.cur;if(c.done)return;const b=c.box;
+  if(k==='d'){c.val[b]=c.val[b].slice(0,-1)}
+  else{const max=c.p.type==='time'?2:3;if(c.val[b].length>=max)return;if(c.val[b]==='0')c.val[b]='';c.val[b]+=k;
+    if(c.p.type==='time'&&b===0&&(c.val[0].length===2||+c.val[0]>1))c.box=1}
+  draw()}
+function pick(el){const v=el.dataset.v;judge(v)}
+function submit(){const c=Q.cur;
+  if(c.p.type==='time'){if(c.val[0]===''){shake();return}judge(`${+c.val[0]}:${c.val[1]===''?0:+c.val[1]}`)}
+  else{if(c.val[0]===''){shake();return}judge(String(+c.val[0]))}}
+function shake(){const e=document.getElementById('ar');if(e){e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}}
+const showV=(p,v)=>p.type==='time'?(()=>{const[h,m]=v.split(':');return `${h}時${m}分`})():v;
+function judge(v){const c=Q.cur,p=c.p;
+  if(v===p.ans){c.done=true;c.ok=true;finish();return draw()}
+  const w=p.wrong[v];c.cause=w?w.m:D1;c.miss.push(w?w.k:'');c.last=showV(p,v);
+  if(p.type==='choice')c.xch.add(v);
+  if(c.stage>=5){c.done=true;c.ok=false;finish();return draw()}
+  c.stage=Math.max(c.stage+1,1);c.val=p.type==='time'?['','']:[''];c.box=0;draw();shake()}
+function moreHint(){const c=Q.cur;if(c.stage===0)c.stage=2;else if(c.stage<5)c.stage++;draw()}
+function giveUp(){const c=Q.cur;c.done=true;c.ok=false;c.gave=true;finish();draw()}
+function finish(){const c=Q.cur,p=c.p,r=rec(c.id),now=Date.now();
+  r.n++;r.last=now;r.lastD=today();
+  if(c.ok&&c.stage===0)r.first++;else if(c.ok)r.hint[c.stage-1]++;else r.ng++;
+  const missed=new Set();
+  c.miss.forEach(k=>{if(!k){r.unk++;return}if(missed.has(k))return;missed.add(k);const x=r.kinds[k]||(r.kinds[k]={n:0,st:0,last:0});x.n++;x.st=0;x.last=now});
+  // そのまちがいが起こりうる問題で、1回目に正解したら「続けて正解」+1（3回で苦手から外れる）
+  const cand=new Set(Object.values(p.wrong).map(w=>w.k));if(c.t)cand.add(c.t);
+  cand.forEach(k=>{const x=r.kinds[k];if(!x||missed.has(k))return;if(c.ok&&c.stage===0)x.st++;else x.st=0});
+  save();Q.res.push({id:c.id,ok:c.ok,stage:c.stage,miss:[...missed],unk:c.miss.filter(k=>!k).length})}
+function quit(){if(Q.res.length&&!confirm('途中でやめますか？（ここまでの記録は残ります）'))return;Q.back()}
+
+/* ---------- 結果 ---------- */
+function result(){const res=Q.res,first=res.filter(r=>r.ok&&!r.stage).length,hint=res.filter(r=>r.ok&&r.stage).length,ng=res.filter(r=>!r.ok).length;
+  const kc={};res.forEach(r=>r.miss.forEach(k=>{const key=U(r.id).name+'：'+k;kc[key]=(kc[key]||0)+1}));
+  const unk=res.reduce((a,r)=>a+r.unk,0);
+  const kl=Object.entries(kc).sort((a,b)=>b[1]-a[1]);
+  const again=Q.mode==='unit'?`start('${Q.plan[0].id}')`:'startWeak()';
+  $app.innerHTML=`<header class="bar"><button class="back" onclick="Q.back()">‹</button><h1>結果</h1></header>
+  <div class="card"><div class="res">${first} / ${res.length}</div><div class="mu" style="text-align:center">1回目で正解</div>
+  <table class="st"><tr><td>1回目で正解</td><td>${first}</td></tr><tr><td>ヒントを見て正解</td><td>${hint}</td></tr><tr><td>答えを見た</td><td>${ng}</td></tr></table></div>
+  <div class="card"><b>多かったまちがいの種類</b>${kl.length?kl.map(([k,n])=>`<div>・${esc(k)}（${n}回）</div>`).join(''):'<div class="mu">原因がわかるまちがいはありませんでした。</div>'}
+  ${unk?`<div class="mu">原因がわからないまちがい：${unk}回</div>`:''}</div>
+  <button class="big" onclick="${again}">もう一度（新しい10問）</button>
+  <button class="big sub" onclick="${Q.mode==='unit'?`units(${U(Q.plan[0].id).grade})`:'home()'}">${Q.mode==='unit'?'単元一覧へ':'ホームへ'}</button>`;
+  scrollTo(0,0)}
+
+/* ---------- 設定（バックアップ） ---------- */
+function settings(){
+  $app.innerHTML=`<header class="bar"><button class="back" onclick="home()">‹</button><h1>記録のバックアップ</h1></header>
+  <div class="card"><b>書き出し</b><div class="mu">下の文字をすべてコピーして、メモ帳などに保存してください。</div>
+  <textarea id="ex" readonly>${esc(JSON.stringify(DB))}</textarea><button class="big sub" onclick="copyEx()">コピーする</button></div>
+  <div class="card"><b>読み込み</b><div class="mu">保存しておいた文字をはりつけて「読み込む」を押すと、今の記録と置きかわります。</div>
+  <textarea id="im"></textarea><button class="big sub" onclick="imp()">読み込む</button></div>
+  <div class="card"><b>記録を消す</b><button class="big sub" onclick="if(confirm('すべての記録を消しますか？')){DB={v:1,units:{}};save();home()}">すべての記録を消す</button></div>
+  <p class="mu">記録はこのスマホの中だけに保存され、ネットには送られません。</p>`}
+function copyEx(){const t=document.getElementById('ex');t.select();try{navigator.clipboard.writeText(t.value).then(()=>alert('コピーしました'),()=>{document.execCommand('copy');alert('コピーしました')})}catch(e){document.execCommand('copy');alert('コピーしました')}}
+function imp(){try{const d=JSON.parse(document.getElementById('im').value.trim());if(!d||!d.units)throw 0;DB=d;save();alert('読み込みました');home()}catch(e){alert('読み込めませんでした。文字が全部はりつけられているか確かめてください。')}}
+
+home();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
