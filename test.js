@@ -1,6 +1,7 @@
 // 自動テスト：index.html の <script id="core"> だけを取り出して、各単元を1000回ずつ動かす
 // 使い方: node test.js         （全学年）
 //         node test.js 6       （6年だけ）
+//         node test.js 2       （2年だけ）
 const fs=require('fs');
 const html=fs.readFileSync(__dirname+'/index.html','utf8');
 const core=html.split('<script id="core">')[1].split('</script>')[0];
@@ -31,6 +32,7 @@ function okForm(type,v){
   if(type==='int')return /^\d+$/.test(v);
   if(type==='dec')return /^(0|[1-9]\d*)(\.\d*[1-9])?$/.test(v);
   if(type==='frac'){const m=v.match(/^([1-9]\d*)(?:\/(\d+))?$/);if(!m)return false;if(m[2]){const d=+m[2];return d>1&&G(+m[1],d)===1}return true}
+  if(type==='u2')return /^\d+:\d+$/.test(v)&&v!=='0:0';
   if(type==='ratio'){const m=v.match(/^([1-9]\d*):([1-9]\d*)$/);return !!m&&G(+m[1],+m[2])===1}
   return true}
 
@@ -40,6 +42,8 @@ for(const u of UNITS){if(ONLY&&u.grade!==ONLY)continue;const keys=new Set();let 
     if(!p.q||p.ans===undefined||p.ans==='')err(u,'問題文か正解がない',p);
     if(!okForm(p.type,p.ans))err(u,`正解の形がおかしい（${p.type}）`,p);
     if(p.type==='int'&&u.grade===1&&+p.ans>120)err(u,'1年の範囲外（120超）',p);
+    if(p.type==='int'&&u.grade===2&&+p.ans>10000)err(u,'2年の範囲外（10000超）',p);
+    if(p.type==='u2'&&(!Array.isArray(p.labs)||p.labs.length!==2))err(u,'単位のラベルがない',p);
     if(p.type==='time'){const[h,m]=p.ans.split(':').map(Number);if(!(h>=1&&h<=12&&m>=0&&m<60))err(u,'時刻がおかしい',p)}
     if(p.type==='choice'&&p.choices.indexOf(p.ans)<0)err(u,'正解が選択肢にない',p);
     if(p.type==='choice'&&new Set(p.choices).size!==p.choices.length)err(u,'選択肢が重複',p);
