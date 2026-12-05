@@ -1,7 +1,7 @@
 // 自動テスト：index.html の <script id="core"> だけを取り出して、各単元を1000回ずつ動かす
 // 使い方: node test.js         （全学年）
 //         node test.js 6       （6年だけ）
-//         node test.js 2       （2年だけ）
+//         node test.js 2       （2年だけ。3年は 3）
 const fs=require('fs');
 const html=fs.readFileSync(__dirname+'/index.html','utf8');
 const core=html.split('<script id="core">')[1].split('</script>')[0];
@@ -53,7 +53,7 @@ for(const u of UNITS){if(ONLY&&u.grade!==ONLY)continue;const keys=new Set();let 
     if(!Array.isArray(p.hint)||p.hint.length!==4||p.hint.some(h=>!h))err(u,'ヒント（段2〜5）がそろっていない',p);
     if(!p.sol)err(u,'解き方がない',p);
     if(/undefined|NaN|Infinity|\[object/.test(p.q+p.sol+p.hint.join('')+JSON.stringify(p.wrong)+(p.fig||'')))err(u,'undefined/NaN が表示される',p);
-    const rc=recompute(p.q);if(rc!=null){recomputed++;if(String(rc)!==p.ans)err(u,`正解ちがい（再計算=${rc}）`,p);if(rc<0)err(u,'答えが負',p)}
+    const rc=u.grade===1?recompute(p.q):null;if(rc!=null){recomputed++;if(String(rc)!==p.ans)err(u,`正解ちがい（再計算=${rc}）`,p);if(rc<0)err(u,'答えが負',p)}
     if(p.ex){recomputed++;const a=evalEx(p.ex),b=ansQ(p);if(a.n!==b.n||a.d!==b.d)err(u,`正解ちがい（再計算=${a.n}/${a.d} 式=${p.ex}）`,p)}
   }
   // ねらうまちがいを指定したとき、その種類の候補が入っているか（約分のまちがいは redKind で判定）

@@ -140,6 +140,13 @@ table.vt th{background:var(--ac2)}table.vt td.q{color:var(--d2);font-weight:700}
 .pad .in.g4{grid-template-columns:repeat(4,1fr)}
 .pad button.tall{grid-row:span 2;height:auto}
 .pad button.zero{grid-column:span 3}
+/* 3年：筆算・2つの□ */
+table.hs{border-collapse:collapse;margin:4px auto;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+table.hs td{width:24px;height:30px;text-align:center;padding:0;line-height:30px}
+table.hs tr.bar td{border-top:2.5px solid var(--tx)}
+table.hs tr.cy td{font-size:14px;height:16px;line-height:16px;color:var(--d2)}
+table.hs tr.q td{color:var(--d2)}
+.ansrow .lb{font-size:19px}
 </style>
 </head>
 <body>
@@ -199,18 +206,18 @@ S.clock=(h,m,o={})=>{const c=130,r=96,rad=d=>d*Math.PI/180;let s=`<circle cx="${
   s+=`<circle cx="${c}" cy="${c}" r="6" fill="var(--tx)"/>`;
   return S.svg(260,260,s,o.cap)};
 /* 数直線 a〜b。o.major=長い目もりの間隔, o.lab=数字を書く間隔, o.arrow=矢印の位置, o.pts={値:'ラベル'} */
-S.nline=(a,b,o={})=>{const Wd=340,x0=16,x1=Wd-16,n=b-a,u=(x1-x0)/n,X=v=>(x0+(v-a)*u).toFixed(1),major=o.major||5,lab=o.lab||major;
+S.nline=(a,b,o={})=>{const Wd=340,x0=o.m||16,x1=Wd-(o.m||16),n=b-a,u=(x1-x0)/n,X=v=>(x0+(v-a)*u).toFixed(1),major=o.major||5,lab=o.lab||major;
   let s=`<line x1="${x0-6}" y1="50" x2="${x1+8}" y2="50" class="ln"/>`;
   for(let v=a;v<=b;v++){const L=(v%major===0)?11:6;s+=`<line x1="${X(v)}" y1="${50-L}" x2="${X(v)}" y2="${50+L}" class="ln"/>`;
-    if(v%lab===0)s+=`<text x="${X(v)}" y="78" class="t">${v}</text>`}
+    if(v%lab===0)s+=`<text x="${X(v)}" y="78" class="t">${o.fmt?o.fmt(v):v}</text>`}
   if(o.arrow!=null)s+=`<path d="M${X(o.arrow)} 36l-7-14h14z" class="ar"/>`;
   if(o.pts)for(const v in o.pts){s+=`<circle cx="${X(+v)}" cy="50" r="5" class="d2"/><text x="${X(+v)}" y="26" class="ta">${o.pts[v]}</text>`}
   return S.svg(Wd,88,s,o.cap)};
 /* 10のたば（棒）とばら（■）。groups=[{t:たばの数,o:ばらの数}] を「＋」でつなぐ */
 S.blocks=(groups,o={})=>{let x=8,s='';const ch=11;
   groups.forEach((g,gi)=>{if(gi){s+=`<text x="${x+10}" y="70" class="tb">${o.op||'＋'}</text>`;x+=26}
-    for(let i=0;i<g.t;i++){s+=`<rect x="${x}" y="10" width="14" height="${ch*10}" class="f${gi+1}"/>`;for(let j=1;j<10;j++)s+=`<line x1="${x}" y1="${10+j*ch}" x2="${x+14}" y2="${10+j*ch}" class="lnm"/>`;x+=18}
-    for(let i=0;i<g.o;i++){const col=Math.floor(i/5),row=i%5;s+=`<rect x="${x+col*15}" y="${10+ch*10-(row+1)*14}" width="12" height="12" class="f${gi+1}"/>`}
+    for(let i=0;i<g.t;i++){s+=`<rect x="${x}" y="10" width="14" height="${ch*10}" class="f${gi%2+1}"/>`;for(let j=1;j<10;j++)s+=`<line x1="${x}" y1="${10+j*ch}" x2="${x+14}" y2="${10+j*ch}" class="lnm"/>`;x+=18}
+    for(let i=0;i<g.o;i++){const col=Math.floor(i/5),row=i%5;s+=`<rect x="${x+col*15}" y="${10+ch*10-(row+1)*14}" width="12" height="12" class="f${gi%2+1}"/>`}
     x+=g.o?Math.ceil(g.o/5)*15+4:0});
   return S.svg(Math.max(x+8,60),130,s,o.cap)};
 /* 立体 */
@@ -1141,6 +1148,610 @@ unit('2-17','図をつかって考える',['ことばにつられて、たし算
   p.sol=`${x}${isAdd?'＋':'−'}${y}＝${ans}　答えは <b>${ans}</b>`;return p});
 
 /* ================================================================
+   3年生
+   ================================================================ */
+/* ---------- 3年の道具 ---------- */
+const PL3=['一','十','百','千','万'];
+/* 筆算（たて書き）。rows=[{s:文字,op:記号,bar:上に線,sh:右にあける数,c:'cy'くり上がり/'q'答え}] */
+const HS=rows=>{const w=Math.max(...rows.map(r=>String(r.s).length+(r.sh||0)))+1;
+  return `<table class="hs">${rows.map(r=>{const s=String(r.s),pad=w-(r.sh||0)-s.length,cl=[r.bar?'bar':'',r.c||''].join(' ').trim();let td='';
+    for(let i=0;i<w;i++){let ch=i>=pad&&i<pad+s.length?s[i-pad]:'';if(i===0&&r.op)ch=r.op;td+=`<td>${ch===' '?'':ch}</td>`}
+    return `<tr${cl?` class="${cl}"`:''}>${td}</tr>`}).join('')}</table>`};
+const len=n=>String(n).length;
+/* たし算のくり上がり（筆算の上に書く小さい1） */
+const carries=(a,b)=>{const L=len(a+b),r=[0];let c=0;for(let i=0;i<L;i++){const d=dg(a,i)+dg(b,i)+c;c=d>=10?1:0;r.push(c)}return r.slice(0,L).reverse().map(v=>v?'1':' ').join('')};
+/* かけ算（1けた）のくり上がり */
+const mcar=(a,b)=>{const L=len(a),r=[0];let c=0;for(let i=0;i<L;i++){const d=dg(a,i)*b+c;c=Math.floor(d/10);r.push(c)}return r.slice(0,L).reverse().map(v=>v?String(v):' ').join('')};
+/* くり上がりを忘れたたし算 */
+const addNoC=(a,b)=>{let r=0,k=1;while(a||b){r+=((a%10+b%10)%10)*k;a=Math.floor(a/10);b=Math.floor(b/10);k*=10}return r};
+/* 位ごとに大きい方から小さい方をひいたひき算 */
+const subAbs=(a,b)=>{let r=0,k=1;while(a||b){r+=Math.abs(a%10-b%10)*k;a=Math.floor(a/10);b=Math.floor(b/10);k*=10}return r};
+/* かけ算でくり上がりをたし忘れた答え（各位の一の位だけ書き、いちばん上の位はそのまま） */
+const mulNoC=(a,b)=>+String(a).split('').map((d,i)=>i===0?String(d*b):String(d*b%10)).join('');
+/* くり上がりをたしてからかけた答え */
+const mulCfirst=(a,b)=>{const ds=String(a).split('').map(Number).reverse();let c=0;const out=[];
+  ds.forEach((d,i)=>{const v=(d+c)*b;if(i===ds.length-1)out.push(String(v));else{out.push(String(v%10));c=Math.floor(v/10)}});return +out.reverse().join('')};
+/* 位ごとの説明（たし算・ひき算・かけ算） */
+const stepAdd=(a,b)=>{const L=Math.max(len(a),len(b)),o=[];let c=0;for(let i=0;i<L;i++){const x=dg(a,i),y=dg(b,i),s=x+y+c;o.push(`${PL3[i]}の位：${x}＋${y}${c?'＋1':''}＝${s}${s>=10&&i<L-1?'（1くり上げる）':''}`);c=s>=10?1:0}return o.join('<br>')};
+const stepSub=(a,b)=>{const L=len(a),o=[];let br=0;for(let i=0;i<L;i++){let x=dg(a,i)-br;const y=dg(b,i);br=0;let note='';if(x<y){x+=10;br=1;note='（上の位から1くり下げる）'}if(i<L-1||x-y>0||y)o.push(`${PL3[i]}の位：${x}−${y}${note}`)}return o.join('<br>')};
+const stepMul=(a,b)=>{const L=len(a),o=[];let c=0;for(let i=0;i<L;i++){const v=dg(a,i)*b+c;o.push(`${dg(a,i)}×${b}${c?`＋${c}`:''}＝${v}${i<L-1&&v>=10?`（${Math.floor(v/10)}くり上げる）`:''}`);c=Math.floor(v/10)}return o.join('<br>')};
+/* 漢数字（1億未満） */
+const k4=n=>{let s='';[[1000,'千'],[100,'百'],[10,'十']].forEach(([v,c])=>{const d=Math.floor(n/v)%10;if(d)s+=(d>1?KAN[d]:'')+c});return s+(n%10?KAN[n%10]:'')};
+const kanBig=n=>{const m=Math.floor(n/1e4),r=n%1e4;return (m?k4(m)+'万':'')+k4(r)};
+/* 位の表 */
+const PT=(hd,cells)=>`<table class="vt"><tr>${hd.map(h=>`<th>${h}</th>`).join('')}</tr><tr>${cells.map(c=>`<td${c==='□'?' class="q"':''}>${c}</td>`).join('')}</tr></table>`;
+/* 時刻（分で表したもの）→「9時40分」 */
+const hm=t=>`${Math.floor(t/60)}時${t%60?t%60+'分':''}`;
+const pr=(a,b)=>`${a}:${b}`;
+
+/* ---------- 3年の図 ---------- */
+/* ●のアレイ（r行×c列）。o.split=この列から色を変える, o.hlr=色を変える行 */
+S.arr3=(r,c,o={})=>{const cs=Math.min(22,300/c),rad=cs*.36;let s='';
+  for(let i=0;i<r;i++)for(let j=0;j<c;j++)s+=`<circle cx="${(10+j*cs+cs/2).toFixed(1)}" cy="${(10+i*cs+cs/2).toFixed(1)}" r="${rad.toFixed(1)}" class="${(o.split&&j>=o.split)||o.hlr===i?'d2':'d1'}"/>`;
+  if(o.split)s+=`<line x1="${(10+o.split*cs).toFixed(1)}" y1="4" x2="${(10+o.split*cs).toFixed(1)}" y2="${(16+r*cs).toFixed(1)}" class="dash"/>`;
+  return S.svg(Math.round(20+c*cs),Math.round(20+r*cs),s,o.cap)};
+/* n こを k こずつのまとまりに（あまりはオレンジ） */
+S.grp=(n,k,cap)=>{const g=Math.floor(n/k),r=n%k,cs=16,cols=Math.min(k,5),rows=Math.ceil(k/cols),gw=cols*cs+8,gh=rows*cs+8,per=Math.max(1,Math.floor(320/(gw+6)));let s='';
+  const tot=g+(r?1:0);
+  for(let b=0;b<tot;b++){const gx=6+(b%per)*(gw+6),gy=6+Math.floor(b/per)*(gh+6),cnt=b<g?k:r;
+    if(b<g)s+=`<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="6" class="fr"/>`;
+    for(let i=0;i<cnt;i++)s+=`<circle cx="${gx+4+(i%cols)*cs+cs/2}" cy="${gy+4+Math.floor(i/cols)*cs+cs/2}" r="6" class="${b<g?'d1':'d2'}"/>`}
+  return S.svg(Math.min(tot,per)*(gw+6)+6,Math.ceil(tot/per)*(gh+6)+6,s,cap)};
+/* 時間の数直線（t0〜t1 は 0時からの分） */
+S.tline=(t0,t1,cap)=>{const a=Math.floor(t0/10)*10-10,b=Math.ceil(t1/10)*10+10,x0=24,x1=316,u=(x1-x0)/(b-a),X=t=>+(x0+(t-a)*u).toFixed(1);
+  let s=`<line x1="${x0}" y1="60" x2="${x1}" y2="60" class="ln"/>`;
+  for(let t=a;t<=b;t+=5){const H=t%60===0,L=H?12:t%10===0?7:4;s+=`<line x1="${X(t)}" y1="${60-L}" x2="${X(t)}" y2="${60+L}" class="ln"/>`;if(H)s+=`<text x="${X(t)}" y="90" class="tb">${hm(t)}</text>`}
+  const mid=[t0],h=Math.ceil(t0/60)*60;if(h>t0&&h<t1)mid.push(h);mid.push(t1);
+  for(let i=0;i<mid.length-1;i++){const p=mid[i],q=mid[i+1];s+=`<path d="M${X(p)} 44v-8H${X(q)}v8" class="dash"/><text x="${((X(p)+X(q))/2).toFixed(1)}" y="28" class="ta">${q-p}分</text>`}
+  [t0,t1].forEach(t=>s+=`<circle cx="${X(t)}" cy="60" r="5" class="d2"/>`);
+  return S.svg(340,98,s,cap)};
+/* 道のりときょり */
+S.route=(a,b,c,cap)=>{let s=`<path d="M30 130 L170 34 L310 130" class="ln2" fill="none"/><line x1="30" y1="130" x2="310" y2="130" class="dash"/>`;
+  s+=`<circle cx="30" cy="130" r="7" class="d1"/><circle cx="170" cy="34" r="7" class="d3"/><circle cx="310" cy="130" r="7" class="d2"/>`;
+  s+=`<text x="30" y="156" class="tb">家</text><text x="170" y="20" class="tb">公園</text><text x="310" y="156" class="tb">学校</text>`;
+  s+=`<text x="76" y="74" class="ta" style="text-anchor:end">${a}</text><text x="264" y="74" class="ta" style="text-anchor:start">${b}</text><text x="170" y="122" class="t">${c}</text>`;
+  return S.svg(340,166,s,cap)};
+/* 円（球）を n こ並べた箱 */
+S.crow=(n,lab,o={})=>{const r=Math.min(34,140/n),x0=20,y0=16;let s=`<rect x="${x0}" y="${y0}" width="${2*r*n}" height="${2*r}" fill="none" stroke="var(--tx)" stroke-width="2"/>`;
+  for(let i=0;i<n;i++){const cx=x0+r+2*r*i,cy=y0+r;s+=`<circle cx="${cx}" cy="${cy}" r="${r}" class="${o.ball?'sh':'sh2'}"/>`;
+    if(o.ball)s+=`<path d="M${(cx-r*.62).toFixed(1)} ${(cy-r*.1).toFixed(1)}a${(r*.7).toFixed(1)} ${(r*.7).toFixed(1)} 0 0 1 ${(r*.5).toFixed(1)} ${(-r*.5).toFixed(1)}" class="lnm"/>`}
+  if(o.rl)s+=`<circle cx="${x0+r}" cy="${y0+r}" r="3" fill="var(--tx)"/><line x1="${x0+r}" y1="${y0+r}" x2="${x0+2*r}" y2="${y0+r}" class="ln2"/><text x="${x0+1.5*r}" y="${y0+r-6}" class="ta">${o.rl}</text>`;
+  s+=`<path d="M${x0} ${y0+2*r+8}v8H${x0+2*r*n}v-8" class="ln"/><text x="${x0+r*n}" y="${y0+2*r+36}" class="ta">${lab}</text>`;
+  return S.svg(2*r*n+40,2*r+62,s,o.cap)};
+/* 中心・半径・直径の図 */
+S.circLab=()=>S.svg(240,210,`<circle cx="120" cy="105" r="85" class="sh"/><circle cx="120" cy="105" r="4" fill="var(--tx)"/><text x="112" y="126" class="tb" style="text-anchor:end">中心</text>
+  <line x1="120" y1="105" x2="205" y2="105" class="ln2"/><text x="165" y="96" class="ta">半径</text>
+  <line x1="60" y1="45" x2="180" y2="165" class="ln" stroke-dasharray="6 4"/><text x="72" y="78" class="tb">直径</text>`);
+/* はかり（max まで、1目もり st、数字は lab ごと） */
+S.scale=(max,st,lab,val,cap)=>{const c=135,r=110,n=max/st,rad=d=>d*Math.PI/180;let s=`<circle cx="${c}" cy="${c}" r="${r+8}" class="face"/>`;
+  for(let i=0;i<n;i++){const v=i*st,a=rad(v/max*360),L=v%lab===0?16:v%(lab/2)===0?10:6;
+    s+=`<line x1="${(c+Math.sin(a)*r).toFixed(1)}" y1="${(c-Math.cos(a)*r).toFixed(1)}" x2="${(c+Math.sin(a)*(r-L)).toFixed(1)}" y2="${(c-Math.cos(a)*(r-L)).toFixed(1)}" class="${v%lab===0?'tk5':'tk'}"/>`;
+    if(v%lab===0)s+=`<text x="${(c+Math.sin(a)*(r-32)).toFixed(1)}" y="${(c-Math.cos(a)*(r-32)+5).toFixed(1)}" class="t" style="font-weight:700">${v%1000===0&&v?v/1000+'kg':v}</text>`}
+  s+=`<text x="${c}" y="${c+44}" class="t">${max/1000}kgまで（g）</text>`;
+  const a=rad(val/max*360);s+=`<line x1="${c}" y1="${c}" x2="${(c+Math.sin(a)*(r-6)).toFixed(1)}" y2="${(c-Math.cos(a)*(r-6)).toFixed(1)}" stroke="var(--ng)" stroke-width="3" stroke-linecap="round"/><circle cx="${c}" cy="${c}" r="6" fill="var(--ng)"/>`;
+  return S.svg(270,270,s,cap)};
+/* 三角形（辺の長さ a=BC, b=CA, c=AB）。lab=[AB,BC,CA]のラベル */
+S.tri3=(a,b,c,lab,cap)=>{const x=(a*a+c*c-b*b)/(2*a),y=-Math.sqrt(Math.max(0,c*c-x*x)),xs=[0,a,x],mn=Math.min(...xs),mx=Math.max(...xs),k=Math.min(200/(mx-mn),140/(-y||1));
+  const P=[[x,y],[0,0],[a,0]].map(([px,py])=>[+(40+(px-mn)*k).toFixed(1),+(170+py*k).toFixed(1)]);let g=S.poly(P);
+  const cx=(P[0][0]+P[1][0]+P[2][0])/3,cy=(P[0][1]+P[1][1]+P[2][1])/3,off=(x,y,d)=>{const dx=x-cx,dy=y-cy,L=Math.hypot(dx,dy)||1;return[(x+dx/L*d).toFixed(1),(y+dy/L*d+5).toFixed(1)]};
+  [[0,1],[1,2],[2,0]].forEach(([i,j],kk)=>{const v=lab[kk];if(v==null||v==='')return;const[tx,ty]=off((P[i][0]+P[j][0])/2,(P[i][1]+P[j][1])/2,18);g+=`<text x="${tx}" y="${ty}" class="ta">${v}</text>`});
+  return S.svg(40+(mx-mn)*k+40,200,g,cap)};
+/* 角を2つ並べる。A=[[角度,辺の長さ,名前],…] */
+S.angs=A=>{let s='';A.forEach(([d,l,nm],i)=>{const ox=16+i*168,oy=136,r=d*Math.PI/180,ex=(ox+l*Math.cos(r)).toFixed(1),ey=(oy-l*Math.sin(r)).toFixed(1);
+  s+=`<path d="M${ox+l} ${oy}L${ox} ${oy}L${ex} ${ey}" class="ln" stroke-width="3"/><path d="M${ox+24} ${oy}A24 24 0 0 0 ${(ox+24*Math.cos(r)).toFixed(1)} ${(oy-24*Math.sin(r)).toFixed(1)}" class="dash"/>`;
+  s+=`<text x="${(ox+40*Math.cos(r/2)).toFixed(1)}" y="${(oy-40*Math.sin(r/2)+6).toFixed(1)}" class="ta">${nm}</text>`});return S.svg(336,150,s)};
+/* ぼうグラフ */
+S.bars=(nm,vs,u,o={})=>{const T=Math.ceil((Math.max(...vs)/u+1)/5)*5,uy=Math.min(14,190/T),bw=50,ox=46,oy=T*uy+30;let s='';
+  for(let k=0;k<=T;k++){s+=`<line x1="${ox}" y1="${(oy-k*uy).toFixed(1)}" x2="${ox+nm.length*bw}" y2="${(oy-k*uy).toFixed(1)}" class="${k%5?'frl':'lnm'}"/>`;
+    if(k%5===0)s+=`<text x="${ox-6}" y="${(oy-k*uy+5).toFixed(1)}" class="t" style="text-anchor:end">${k*u}</text>`}
+  vs.forEach((v,i)=>{s+=`<rect x="${ox+i*bw+10}" y="${(oy-v/u*uy).toFixed(1)}" width="${bw-20}" height="${(v/u*uy).toFixed(1)}" class="${o.hl&&o.hl.indexOf(i)>=0?'f2':'f1'}"/>`;
+    s+=`<text x="${ox+i*bw+bw/2}" y="${oy+20}" class="t">${nm[i]}</text>`;if(o.nums)s+=`<text x="${ox+i*bw+bw/2}" y="${(oy-v/u*uy-5).toFixed(1)}" class="ta">${v}</text>`});
+  s+=`<line x1="${ox}" y1="${oy}" x2="${ox+nm.length*bw}" y2="${oy}" class="ln"/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="10" class="ln"/><text x="${ox-6}" y="14" class="t" style="text-anchor:end">(${o.unit||'人'})</text>`;
+  return S.svg(ox+nm.length*bw+12,oy+30,s,o.cap)};
+
+/* ---------- 3-01 かけ算のきまり ---------- */
+unit('3-01','かけ算のきまり',['0のかけ算','10のかけ算','かける数が1ふえると','分けて計算するときのまちがい'],t=>{
+  const [K1,K2,K3,K4]=['0のかけ算','10のかけ算','かける数が1ふえると','分けて計算するときのまちがい'];
+  const sub=t===K1?'zero':t===K2?'ten':t===K3?'step':t===K4?'dist':P(['zero','ten','step','step','dist','dist']);
+  if(sub==='zero'){const a=R(2,9),f=P(['a0','0a']),q=f==='a0'?`${a} × 0 ＝ □`:`0 × ${a} ＝ □`;
+    const p=prob({q,ans:0,ex:f==='a0'?`${a}*0`:`0*${a}`});
+    W(p,a,K1,`${a}のままにしています。どんな数に0をかけても、0にどんな数をかけても、答えは0です。`);
+    W(p,1,K1,'答えは1ではありません。0のまとまりがいくつあっても0、どんな数も0こ分なら0です。');
+    p.hint=[f==='a0'?`${a}が0こ分の大きさを考えます。`:`0が${a}こ分の大きさを考えます。`,f==='a0'?'かける数が1へると、答えはかけられる数だけへります。':'0を何回たしても0のままです。',
+      f==='a0'?EQ(`${a}×3＝${a*3}<br>${a}×2＝${a*2}<br>${a}×1＝${a}<br>${a}×0＝□`):EQ(`0×${a} ＝ ${Array(a).fill('0').join('＋')}`),
+      f==='a0'?`${a}×1＝${a} から、さらに${a}へらすと？`:`0を${a}回たすと？`];
+    p.sol=`${q.replace('□','0')}　答えは <b>0</b>`;return p}
+  if(sub==='ten'){const a=R(2,9),f=P(['a10','10a']),q=f==='a10'?`${a} × 10 ＝ □`:`10 × ${a} ＝ □`;
+    const p=prob({q,ans:a*10,ex:`${a}*10`});
+    W(p,a+10,K2,'たし算をしています。×10は、同じ数を10こ分あつめる計算です。');
+    W(p,a*100,K2,'0を2つつけています。10をかけると、もとの数に0を1つつけた数になります。');
+    W(p,a,K2,`${a}のままです。10こ分あつめると大きくなります。`);
+    p.hint=[`${a}の10こ分を求めます。`,'かける数が1ふえると、答えはかけられる数だけふえます。<br>かけられる数とかける数を入れかえても、答えは同じです。',
+      EQ(`${a}×9＝${a*9}<br>${a}×10＝${a*9}＋${a}`),`${a}×9＋${a} ＝ □（${a}に0を1つつけた数）`];
+    p.sol=`${a}×10＝${a*10}　答えは <b>${a*10}</b>`;return p}
+  if(sub==='step'){let a,b;do{a=R(2,9);b=R(3,9)}while(b===a||b-1===a||b+1===a);const f=P(['plus','minus']);
+    const q=f==='plus'?`${a} × ${b} ＝ ${a} × ${b-1} ＋ □`:`${a} × ${b} ＝ ${a} × ${b+1} − □`;
+    const p=prob({q,ans:a});
+    W(p,b,K3,`かける数の${b}を入れています。かける数が1ちがうと、答えは「かけられる数」の${a}だけちがいます。`);
+    W(p,1,K3,`かける数のちがいの1を入れています。答えは1ではなく、かけられる数の${a}だけちがいます。`);
+    W(p,f==='plus'?b-1:b+1,K3,'かける数を入れています。答えのちがいは、かけられる数と同じです。');
+    p.hint=[`${a}×${b}と${a}×${f==='plus'?b-1:b+1}のちがいを考えます。`,'かける数が1ふえると、答えはかけられる数だけふえます。',
+      f==='plus'?S.arr3(b,a,{hlr:b-1,cap:`${a}こずつ${b}れつ。オレンジの1れつ分が${a}×${b-1}との差`}):S.arr3(b+1,a,{hlr:b,cap:`${a}こずつ${b+1}れつ。オレンジの1れつ分が${a}×${b}との差`}),
+      f==='plus'?`${a}×${b}＝${a*b}、${a}×${b-1}＝${a*(b-1)}　ちがいは？`:`${a}×${b+1}＝${a*(b+1)}、${a}×${b}＝${a*b}　ちがいは？`];
+    p.sol=`かける数が1ちがうと、答えは${a}ちがうので <b>${a}</b>`;return p}
+  const a=R(2,9),b=R(11,19),c=b-10;
+  const p=prob({q:`${a} × ${b} を、${a} × 10 と ${a} × ${c} に分けて計算します。答えはいくつですか。`,ans:a*b,ex:`${a}*${b}`});
+  W(p,a*10+c,K4,`${a}×${c}をしないで、${c}をそのままたしています。`);
+  W(p,a*10,K4,`${a}×10だけになっています。分けたもう一方の${a}×${c}もたします。`);
+  W(p,a*c,K4,`${a}×${c}だけになっています。${a}×10もたします。`);
+  W(p,10+a*c,K4,`10に${a}をかけ忘れています。`);
+  p.hint=[`${b}を10と${c}に分けて、それぞれに${a}をかけます。`,`${a}×${b}＝${a}×10＋${a}×${c}`,
+    S.arr3(a,b,{split:10,cap:`青が ${a}×10、オレンジが ${a}×${c}`}),`${a}×10＝${a*10}、${a}×${c}＝${a*c}、あわせて □`];
+  p.sol=`${a*10}＋${a*c}＝${a*b}　答えは <b>${a*b}</b>`;return p});
+
+/* ---------- 3-02 時こくと時間 ---------- */
+unit('3-02','時こくと時間',['60分で1時間にしなかった','時刻と時間の取りちがえ','秒のなおし方（1分＝60秒）','くり上げ・くり下げのし忘れ'],t=>{
+  const [K1,K2,K3,K4]=['60分で1時間にしなかった','時刻と時間の取りちがえ','秒のなおし方（1分＝60秒）','くり上げ・くり下げのし忘れ'];
+  const sub=t===K1||t===K4?P(['after','before','add','dur']):t===K2?'dur':t===K3?'sec':P(['after','after','before','add','dur','dur','sec']);
+  const H2='60分で1時間です。ちょうどの時刻（○時）で区切って考えます。';
+  if(sub==='after'){const h=R(1,10),m=R(20,55),lo=Math.ceil(Math.max(61-m,10)/5),hi=Math.floor(Math.min(105-m,55)/5),x=5*R(lo,hi),T0=h*60+m,mm=m+x-60;
+    const p=prob({type:'time',q:`${hm(T0)}から${x}分後の時刻は、何時何分ですか。`,ans:`${h+1}:${mm}`,key:`af${T0}+${x}`});
+    W(p,`${h}:${m+x}`,K1,`${m}分＋${x}分＝${m+x}分ですが、60分で1時間です。${m+x}分＝1時間${mm}分なので、時を1すすめます。`);
+    if(m+x>=100)W(p,`${h+1}:${m+x-100}`,K1,'100分で1時間と考えています。1時間は60分です。');
+    W(p,`${h}:${mm}`,K4,'60分をこえた分を1時間にくり上げたのに、「時」をふやし忘れています。');
+    p.hint=[`はじめは${hm(T0)}。そこから${x}分すすめます。`,`${H2}<br>${h+1}時まで、あと${60-m}分です。`,S.tline(T0,T0+x),`${h+1}時まで${60-m}分、残りは ${x}−${60-m}＝${x-60+m}分 → ${h+1}時□分`];
+    p.sol=`${hm(T0)}から${60-m}分で${h+1}時、さらに${mm}分すすめて <b>${h+1}時${mm}分</b>`;return p}
+  if(sub==='before'){const h=R(2,11),m=R(5,45),x=5*R(Math.floor(m/5)+1,11),T0=h*60+m,mm=m+60-x;
+    const p=prob({type:'time',q:`${hm(T0)}の${x}分前の時刻は、何時何分ですか。`,ans:`${h-1}:${mm}`,key:`bf${T0}-${x}`});
+    W(p,`${h-1}:${m+100-x}`,K1,'1時間を100分と考えています。1時間は60分です。');
+    W(p,`${h}:${mm}`,K4,`${h}時より前にもどるので、「時」を1へらします。`);
+    W(p,`${h}:${x-m}`,K4,`分どうし逆にひいています（${x}−${m}）。${m}分から${x}分はひけないので、1時間＝60分をくり下げます。`);
+    p.hint=[`${hm(T0)}から${x}分もどします。`,`${H2}<br>${h}時ちょうどまで、${m}分もどします。`,S.tline(T0-x,T0),`${h}時からさらに ${x}−${m}＝${x-m}分もどす → ${h-1}時（60−${x-m}）分`];
+    p.sol=`${m}分もどして${h}時、さらに${x-m}分もどして <b>${h-1}時${mm}分</b>`;return p}
+  if(sub==='add'){const a=R(1,3),b=R(20,55),lo=Math.ceil((61-b)/5),hi=Math.floor(Math.min(115-b,55)/5),c=5*R(Math.max(lo,2),hi);
+    const st=P([`${a}時間${b}分 ＋ ${c}分 は、何時間何分ですか。`,`${a}時間${b}分のえい画を見たあと、${c}分のアニメを見ました。全部で何時間何分ですか。`]);
+    const p=prob({type:'u2',labs:['時間','分'],q:st,ans:pr(a+1,b+c-60),key:`ad${a}:${b}+${c}`});
+    W(p,pr(a,b+c),K1,`${b+c}分のままです。60分＝1時間なので、${b+c}分＝1時間${b+c-60}分です。`);
+    W(p,pr(a,b+c-60),K4,'60分を1時間にしたのに、「時間」に1をたし忘れています。');
+    p.hint=['時間は時間どうし、分は分どうしでたします。',H2,S.tape([{w:a*60+b,l:`${a}時間${b}分`},{w:Math.max(c,40),l:c+'分',c:'s2'}],{top:'□時間□分'}),`${b}分＋${c}分＝${b+c}分＝1時間${b+c-60}分 → ${a}時間＋1時間`];
+    p.sol=`${b}＋${c}＝${b+c}分＝1時間${b+c-60}分。答えは <b>${a+1}時間${b+c-60}分</b>`;return p}
+  if(sub==='dur'){const h=R(7,10);let m1,m2;do{m1=R(25,55);m2=R(5,m1-1)}while(m1-m2===30||m1===2*m2);const T0=h*60+m1,T1=(h+1)*60+m2,ans=T1-T0;
+    const q=P([`${hm(T0)}から${hm(T1)}までは、何分ですか。`,`家を${hm(T0)}に出て、${hm(T1)}に学校に着きました。かかった時間は何分ですか。`,`${hm(T0)}に始まった練習が、${hm(T1)}に終わりました。練習した時間は何分ですか。`]);
+    const p=prob({q,ans,post:'分',key:`du${T0}-${T1}`});
+    W(p,100-m1+m2,K1,`時刻を100すすむ数として、${(h+1)*100+m2}−${h*100+m1}のように計算しています。1時間は60分です。`);
+    W(p,m2,K2,`あとの時刻の「${m2}分」を答えています。かかった時間は、2つの時刻の間の長さです。`);
+    W(p,m1,K2,`はじめの時刻の「${m1}分」を答えています。かかった時間は、2つの時刻の間の長さです。`);
+    W(p,m1-m2,K4,`分どうしを逆にひいています（${m1}−${m2}）。${h+1}時で区切って考えます。`);
+    p.hint=['はじめの時刻からあとの時刻までの「時間」を求めます。',`${H2}<br>${hm(T0)}から${h+1}時までと、${h+1}時から${hm(T1)}までに分けます。`,S.tline(T0,T1),`${60-m1}分 ＋ ${m2}分 ＝ □分`];
+    p.sol=`${h+1}時まで${60-m1}分、そこから${m2}分。${60-m1}＋${m2}＝${ans}　答えは <b>${ans}</b>分`;return p}
+  if(Math.random()<.5){const n=R(100,179),mi=Math.floor(n/60),se=n%60;
+    const p=prob({type:'u2',labs:['分','秒'],q:`${n}秒は、何分何秒ですか。`,ans:pr(mi,se)});
+    W(p,pr(1,n-100),K3,'100秒を1分と考えています。1分は60秒です。');
+    W(p,pr(Math.floor(n/10),n%10),K3,'10秒を1分と考えています。1分は60秒です。');
+    p.hint=[`${n}秒の中に、60秒（1分）がいくつ入るかを考えます。`,'1分＝60秒、2分＝120秒です。',S.tape([...Array(mi)].map(()=>({w:60,l:'60秒'})).concat(se?[{w:Math.max(se,20),l:se+'秒',c:'s2'}]:[]),{top:n+'秒'}),`${n}−${60*mi}＝${se} → □分${se}秒`];
+    p.sol=`${n}秒＝${60*mi}秒＋${se}秒＝ <b>${mi}分${se}秒</b>`;return p}
+  const a=R(1,3),b=R(5,55),ans=60*a+b;
+  const p=prob({q:`${a}分${b}秒は、何秒ですか。`,ans,post:'秒',ex:`60*${a}+${b}`});
+  W(p,100*a+b,K3,'1分を100秒と考えています。1分は60秒です。');W(p,a+b,K3,`${a}分を${a}秒としています。1分＝60秒です。`);
+  p.hint=['「分」を秒になおしてから、たします。','1分＝60秒です。',S.tape([...Array(a)].map(()=>({w:60,l:'60秒'})).concat([{w:Math.max(b,20),l:b+'秒',c:'s2'}]),{top:'□秒'}),`60×${a}＋${b} ＝ □`];
+  p.sol=`60×${a}＝${60*a}、${60*a}＋${b}＝${ans}　答えは <b>${ans}</b>秒`;return p});
+
+/* ---------- 3-03 わり算 ---------- */
+const DIV_EQ=[(a,b)=>[`あめが${a}こあります。${b}人で同じ数ずつ分けると、1人分は何こですか。`,'こ'],(a,b)=>[`${a}cmのテープを、同じ長さに${b}本に切ります。1本は何cmですか。`,'cm'],(a,b)=>[`${a}まいのカードを、${b}人で同じ数ずつ分けます。1人何まいになりますか。`,'まい']];
+const DIV_IN=[(a,b)=>[`${a}まいの色紙を、1人に${b}まいずつ配ります。何人に配れますか。`,'人'],(a,b)=>[`花が${a}本あります。${b}本ずつたばにすると、何たばできますか。`,'たば'],(a,b)=>[`${a}このみかんを、1ふくろに${b}こずつ入れます。何ふくろできますか。`,'ふくろ']];
+unit('3-03','わり算',['かけ算・ひき算をした','九九の1つずれ','0や1のわり算'],t=>{
+  const [K1,K2,K3]=['かけ算・ひき算をした','九九の1つずれ','0や1のわり算'];
+  const sub=t===K3?'zo':t?P(['calc','eq','in']):P(['calc','calc','eq','in','zo']);
+  if(sub==='zo'){const a=R(2,9),f=P(['0a','a1','aa']),q=f==='0a'?`0 ÷ ${a} ＝ □`:f==='a1'?`${a} ÷ 1 ＝ □`:`${a} ÷ ${a} ＝ □`,ans=f==='0a'?0:f==='a1'?a:1;
+    const p=prob({q,ans,ex:q.replace(' ＝ □','').replace('÷','/').replace(/ /g,'')});
+    if(f==='0a'){W(p,a,K3,'0を何でわっても、答えは0です。');W(p,1,K3,'0を何でわっても、答えは0です。')}
+    if(f==='a1'){W(p,1,K3,`1でわると、答えはわられる数と同じ${a}です。`);W(p,0,K3,`1でわると、答えはわられる数と同じ${a}です。`)}
+    if(f==='aa'){W(p,0,K3,'同じ数どうしのわり算の答えは1です。');W(p,a,K3,'同じ数どうしのわり算の答えは1です。')}
+    const d=f==='0a'?a:f==='a1'?1:a,n=f==='0a'?0:a;
+    p.hint=['わり算の答えは、わる数のだんの九九で見つけます。',`${d} × □ ＝ ${n} になる□を考えます。`,EQ(f==='0a'?`0こを${a}人で分けると、1人分は？`:f==='a1'?`${a}こを1人で分けると、1人分は？`:`${a}こを${a}人で分けると、1人分は？`),`${d} × □ ＝ ${n}`];
+    p.sol=`${d}×${ans}＝${n} なので、答えは <b>${ans}</b>`;return p}
+  const b=R(2,9),q=R(t===K2?2:1,9),a=b*q;let qs=`${a} ÷ ${b} ＝ □`,u='',h2=`${a}を${b}でわります。`;
+  if(sub!=='calc'){[qs,u]=P(sub==='eq'?DIV_EQ:DIV_IN)(a,b);h2=sub==='eq'?`${a}を${b}つに同じ数ずつ分けた1つ分を求めます（わり算）。`:`${a}の中に${b}がいくつあるかを求めます（わり算）。`}
+  const p=prob({q:qs,ans:q,ex:`${a}/${b}`});
+  W(p,a*b,K1,'かけ算をしています。同じ数ずつ分ける・いくつ分あるかを求めるのはわり算です。');
+  W(p,a-b,K1,'ひき算をしています。同じ数ずつ分けるのはわり算です。');
+  W(p,q+1,K2,`${b}×${q+1}＝${b*(q+1)}で、${a}より大きくなります。九九を確かめましょう。`);
+  if(q>1)W(p,q-1,K2,`${b}×${q-1}＝${b*(q-1)}で、${a}になりません。九九を確かめましょう。`);
+  p.hint=[h2,`${b}のだんの九九で、答えが${a}になるものをさがします。`,S.grp(a,sub==='eq'?q:b,sub==='eq'?`${b}つに分けると、1つ分は？`:`${b}こずつのまとまりがいくつ？`),`${b} × □ ＝ ${a}`];
+  p.sol=`${b}×${q}＝${a} なので、${a}÷${b}＝${q}　答えは <b>${q}</b>${u}`;return p});
+
+/* ---------- 3-04 たし算とひき算の筆算 ---------- */
+unit('3-04','たし算とひき算の筆算',['くり上がりのたし忘れ','位ごとに大きい方から小さい方をひいた','0のある数のくり下がり'],t=>{
+  const [K1,K2,K3]=['くり上がりのたし忘れ','位ごとに大きい方から小さい方をひいた','0のある数のくり下がり'];
+  const sub=t===K1?'add':t===K2?P(['sub','zero']):t===K3?'zero':P(['add','add','sub','sub','zero']),four=Math.random()<.3;
+  if(sub==='add'){let a,b;do{a=four?R(1000,8999):R(100,899);b=four?R(1000,8999-0):R(100,899)}while(addNoC(a,b)===a+b);const s=a+b;
+    const p=prob({q:`${a} ＋ ${b} ＝ □`,ans:s,ex:`${a}+${b}`});
+    W(p,addNoC(a,b),K1,'くり上がりの1をたし忘れています。10になったら、すぐ上の位に1をたします。');
+    p.hint=['一の位から順に、位ごとにたします。','位をそろえて書き、10になったら上の位に1くり上げます。',HS([{s:carries(a,b),c:'cy'},{s:a},{s:b,op:'＋'},{s:'□'.repeat(len(s)),bar:true,c:'q'}]),stepAdd(a,b)];
+    p.sol=`${a}＋${b}＝${s}　答えは <b>${s}</b>`;return p}
+  if(sub==='sub'){let a,b;do{a=four?R(2000,9999):R(200,999);b=four?R(1000,a-100):R(100,a-10)}while(subAbs(a,b)===a-b||String(a).slice(1).indexOf('0')>=0);const d=a-b;
+    const p=prob({q:`${a} − ${b} ＝ □`,ans:d,ex:`${a}-${b}`});
+    W(p,subAbs(a,b),K2,'ひけない位で、大きい方から小さい方をひいています。ひけないときは、上の位から1くり下げます。');
+    W(p,d+(four?1000:100),K2,'くり下げたあと、上の位を1へらし忘れています。');
+    p.hint=['一の位から順に、位ごとにひきます。','ひけないときは、上の位から1くり下げて10をたしてからひきます。くり下げた位は1へります。',HS([{s:a},{s:b,op:'−'},{s:'□'.repeat(len(d)),bar:true,c:'q'}]),stepSub(a,b)];
+    p.sol=`${a}−${b}＝${d}　答えは <b>${d}</b>`;return p}
+  let a,b;if(Math.random()<.25){a=1000;b=R(1,9)*100+R(1,9)*10+R(1,9)}else{const h=R(2,9),o=R(0,8);a=h*100+o;b=R(1,h-1)*100+R(1,9)*10+R(o+1,9)}const d=a-b;
+  const p=prob({q:`${a} − ${b} ＝ □`,ans:d,ex:`${a}-${b}`});
+  W(p,d+10,K3,'十の位が0なので百の位からくり下げます。十の位は10になりますが、そこから一の位へ1くり下げるので9になります。');
+  W(p,d+100,K3,'百の位からくり下げたのに、百の位を1へらし忘れています。');
+  W(p,subAbs(a,b),K2,'ひけない位で、大きい方から小さい方をひいています。ひけないときは、上の位から1くり下げます。');
+  p.hint=['一の位から順にひきます。一の位がひけないのに、十の位が0です。',`十の位が0のときは、${a===1000?'千':'百'}の位から十の位へ1くり下げ（十の位は10）、さらに十の位から一の位へ1くり下げます（十の位は9になる）。`,
+    HS([{s:a===1000?' 99 ':`${Math.floor(a/100)-1}9 `,c:'cy'},{s:a},{s:b,op:'−'},{s:'□'.repeat(len(d)),bar:true,c:'q'}]),a===1000?`1000＝999＋1 と考えて、999−${b}＝${999-b}、それに1をたす`:`一の位：${a%10+10}−${b%10}、十の位：9−${dg(b,1)}、百の位：${Math.floor(a/100)-1}−${Math.floor(b/100)}`];
+  p.sol=`${a}−${b}＝${d}　答えは <b>${d}</b>`;return p});
+
+/* ---------- 3-05 長いものの長さ ---------- */
+const kmm=n=>pr(Math.floor(n/1000),n%1000);
+unit('3-05','長いものの長さ',['1km＝1000mのなおし方','道のりときょりの取りちがえ','1000mで1kmにくり上げなかった'],t=>{
+  const [K1,K2,K3]=['1km＝1000mのなおし方','道のりときょりの取りちがえ','1000mで1kmにくり上げなかった'];
+  const sub=t===K1?'conv':t===K2?'route':t===K3?'add':P(['conv','conv','route','route','add']);
+  if(sub==='conv'){const k=R(1,9),m=P([R(1,9)*100,R(1,9)*100+R(1,9)*10,R(10,99),R(1,9),R(101,999)]),n=k*1000+m;
+    if(Math.random()<.5){const p=prob({q:`${k}km${m}m は、何mですか。`,ans:n,post:'m',ex:`${k}*1000+${m}`});
+      W(p,k*100+m,K1,'1km＝100mと考えています。1km＝1000mです。');if(m<100)W(p,+(String(k)+String(m)),K1,`${k}と${m}をそのまま並べています。${m}mは${m<10?'一':'十'}の位までの数なので、間に0が入ります。`);
+      p.hint=['kmの部分をmになおしてから、たします。','1km＝1000mです。',PT(['千','百','十','一'],[k,'□','□','□']),`${k}km＝${k*1000}m、${k*1000}＋${m} ＝ □`];
+      p.sol=`${k}km＝${k*1000}m、${k*1000}＋${m}＝${n}　答えは <b>${n}</b>m`;return p}
+    const p=prob({type:'u2',labs:['km','m'],q:`${n}m は、何km何mですか。`,ans:pr(k,m)});
+    W(p,pr(Math.floor(n/100),n%100),K1,'100mを1kmと考えています。1km＝1000mです。');
+    p.hint=[`${n}mの中に1000mがいくつあるかを考えます。`,'1000m＝1kmです。千の位の数がkmになります。',PT(['千','百','十','一'],String(n).split('')),`${n}＝${k*1000}＋${m} → □km□m`];
+    p.sol=`${k*1000}m＝${k}km なので <b>${k}km${m}m</b>`;return p}
+  if(sub==='route'){let a,b,c;do{a=R(50,90)*10;b=R(50,90)*10;c=R(Math.ceil((Math.max(a,b)+60)/10),Math.floor((a+b-150)/10))*10}while(c<=Math.max(a,b));
+    const fig=S.route(a+'m',b+'m',c+'m','家から学校まで、まっすぐはかると'+c+'m');
+    if(Math.random()<.55){const s=a+b;const p=prob({type:'u2',labs:['km','m'],q:'家から公園の前を通って学校まで行く道のりは、何km何mですか。',fig,ans:kmm(s),key:`rt${a},${b},${c}`});
+      W(p,kmm(c),K2,'まっすぐはかった長さ（きょり）を答えています。道のりは、道にそってはかった長さです。');W(p,pr(0,s),K3,`${s}mのままです。1000m＝1kmです。`);
+      p.hint=['道のり＝道にそってはかった長さ、きょり＝まっすぐはかった長さ。',`家から公園までと、公園から学校までをたします。1000m＝1kmです。`,S.route(a+'m',b+'m','',`道にそって ${a}m と ${b}m`),`${a}＋${b}＝${s}（m）→ □km□m`];
+      p.sol=`${a}＋${b}＝${s}m＝ <b>${Math.floor(s/1000)}km${s%1000}m</b>`;return p}
+    const d=a+b-c;const p=prob({q:'道のりときょりのちがいは、何mですか。',fig,ans:d,post:'m',key:`rd${a},${b},${c}`,ex:`${a}+${b}-${c}`});
+    W(p,a+b,K2,'道のりを答えています。道のりときょりの「ちがい」を求めます。');W(p,c,K2,'きょりを答えています。道のりときょりの「ちがい」を求めます。');
+    p.hint=['道のり＝道にそってはかった長さ、きょり＝まっすぐはかった長さ。',`まず道のりを求め、きょりの${c}mをひきます。`,fig,`(${a}＋${b}) − ${c} ＝ □`];
+    p.sol=`道のりは${a+b}m。${a+b}−${c}＝${d}　答えは <b>${d}</b>m`;return p}
+  const k=R(1,4);let y,z;do{y=R(3,9)*100+(Math.random()<.5?R(1,9)*10:0);z=R(3,9)*100}while(y+z<=1000);
+  const q=P([`${k}km${y}m ＋ ${z}m は、何km何mですか。`,`${k}km${y}m歩いたあと、さらに${z}m歩きました。全部で何km何m歩きましたか。`]);
+  const p=prob({type:'u2',labs:['km','m'],q,ans:pr(k+1,y+z-1000),key:`ka${k},${y},${z}`});
+  W(p,pr(k,y+z),K3,`${y+z}mのままです。1000m＝1kmなので、${y+z}m＝1km${y+z-1000}mです。`);
+  W(p,pr(k,y+z-1000),K3,'1000mを1kmにしたのに、kmに1をたし忘れています。');
+  p.hint=['kmはkmどうし、mはmどうしでたします。','mが1000以上になったら、1000m＝1kmとしてkmにくり上げます。',S.tape([{w:k*1000+y,l:`${k}km${y}m`},{w:Math.max(z,700),l:z+'m',c:'s2'}],{top:'□km□m'}),`${y}m＋${z}m＝${y+z}m＝1km${y+z-1000}m → ${k}km＋1km`];
+  p.sol=`${y}＋${z}＝${y+z}m＝1km${y+z-1000}m。答えは <b>${k+1}km${y+z-1000}m</b>`;return p});
+
+/* ---------- 3-06 あまりのあるわり算 ---------- */
+const UP_T=[(a,b)=>[`${a}人が、1きゃくに${b}人ずつ長いすにすわります。全員がすわるには、長いすは何きゃくいりますか。`,'きゃく'],(a,b)=>[`${a}このボールを、1箱に${b}こずつ入れます。全部入れるには、箱は何箱いりますか。`,'箱'],(a,b)=>[`${a}ページの本を、1日に${b}ページずつ読みます。読み終わるのに何日かかりますか。`,'日']];
+const DN_T=[(a,b)=>[`${a}cmのリボンから、${b}cmのリボンは何本とれますか。`,'本'],(a,b)=>[`${a}円で、1こ${b}円のあめは何こ買えますか。`,'こ'],(a,b)=>[`${a}まいのカードを、1人に${b}まいずつ配ります。何人に配れますか。`,'人']];
+unit('3-06','あまりのあるわり算',['あまりがわる数より大きい','あまりの計算のまちがい','あまりの分の考え方（1ふやす・ふやさない）','あまりを答えた'],t=>{
+  const [K1,K2,K3,K4]=['あまりがわる数より大きい','あまりの計算のまちがい','あまりの分の考え方（1ふやす・ふやさない）','あまりを答えた'];
+  const sub=t===K1?P(['calc','share']):t===K2?'calc':t===K3||t===K4?P(['up','down']):P(['calc','calc','share','up','down']);
+  let b,q,r;do{b=R(3,9);q=R(sub==='up'||sub==='down'?2:1,9);r=R(1,b-1)}while((sub==='up'||sub==='down')&&(r===q||r===q+1));const a=b*q+r;
+  const H3=`${b}のだんの九九で、答えが${a}をこえない、いちばん近いものをさがします。`;
+  if(sub==='calc'||sub==='share'){const share=sub==='share';
+    const p=prob({type:'u2',labs:share?['こで、あまり','こ']:['あまり',''],pre:share?'1人分は':`${a} ÷ ${b} ＝`,
+      q:share?`${a}このあめを、${b}人で同じ数ずつ分けます。1人分は何こで、何こあまりますか。`:'わり算をしましょう。あまりも書きます。',ans:pr(q,r),key:`dv${a}/${b}${share}`});
+    W(p,pr(q-1,r+b),K1,`あまりの${r+b}が、わる数の${b}より大きくなっています。あまりは、わる数より小さくします。`);
+    if(!share){W(p,pr(q,r+1),K2,`${b}×${q}＝${b*q}、${a}−${b*q}＝${r} です。あまりのひき算を確かめましょう。`);W(p,pr(q,r-1),K2,`${b}×${q}＝${b*q}、${a}−${b*q}＝${r} です。あまりのひき算を確かめましょう。`)}
+    p.hint=[share?`${a}こを${b}人で分けるので、${a}÷${b}です。`:`${a}の中に${b}がいくつ入って、いくつあまるかを考えます。`,H3+'あまりは、わる数より小さくなります。',S.grp(a,b,`${b}こずつのまとまりと、あまり（オレンジ）`),`${b}×${q}＝${b*q}、${a}−${b*q}＝□`];
+    p.sol=`${a}÷${b}＝${q}あまり${r}（たしかめ：${b}×${q}＋${r}＝${a}）　答えは <b>${share?`1人分${q}こで、${r}こあまる`:`${q}あまり${r}`}</b>`;return p}
+  const up=sub==='up',[qs,u]=P(up?UP_T:DN_T)(a,b),ans=up?q+1:q;
+  const p=prob({q:qs,ans,post:u});
+  if(up)W(p,q,K3,`あまりの${r}も入れる場所がいるので、もう1つふやします。`);else W(p,q+1,K3,`あまりの${r}では${b}に足りないので、もう1つは${u==='こ'?'買え':u==='本'?'とれ':'配れ'}ません。ふやしません。`);
+  W(p,r,K4,'あまりを答えています。問題で聞かれていることを確かめましょう。');
+  p.hint=[`${a}÷${b}を計算して、あまりをどうするかを考えます。`,H3,S.grp(a,b,`${b}ずつのまとまりが${q}こと、あまり${r}`),`${a}÷${b}＝${q}あまり${r}　→ ${up?'あまりの分も1つ必要':'あまりの分は数えない'}`];
+  p.sol=`${a}÷${b}＝${q}あまり${r}。${up?`あまりの${r}の分も1つ必要なので ${q}＋1＝${ans}`:'あまりの分は足りないので'}　答えは <b>${ans}</b>${u}`;return p});
+
+/* ---------- 3-07 大きい数 ---------- */
+unit('3-07','大きい数',['0の数（位取り）のまちがい','10倍・100倍・10でわるのまちがい','目もりの読みまちがい'],t=>{
+  const [K1,K2,K3]=['0の数（位取り）のまちがい','10倍・100倍・10でわるのまちがい','目もりの読みまちがい'];
+  const sub=t===K1?P(['read','count']):t===K2?'times':t===K3?'line':P(['read','read','count','times','times','line']);
+  const HD=['千万','百万','十万','一万','千','百','十','一'];
+  if(sub==='read'){const m=P([R(1,9),R(10,99),R(100,999),R(1000,9999)]),r=Math.random()<.2?0:P([R(1,9),R(10,99),R(100,999)]),n=m*1e4+r;
+    const p=prob({q:`${kanBig(n)} を数字で書きましょう。`,ans:n,key:'rd'+n});
+    W(p,r?+(String(m)+String(r)):m,K1,r?'「万」の下の4けた（千・百・十・一の位）のうち、ない位に0を書き忘れています。':'「万」の下の4けたの0を書き忘れています。');
+    p.hint=['「万」より上と、「万」より下の4けたに分けて考えます。','「万」の下には、千・百・十・一の4つの位があります。ない位には0を書きます。',
+      PT(HD,String(m).padStart(4,' ').split('').map(c=>c===' '?'':c).concat(['□','□','□','□'])),`万より上は${m}、下の4けたは ${String(r).padStart(4,'0')}`];
+    p.sol=`<b>${n}</b>`;return p}
+  if(sub==='count'){const u=P([1000,10000]),k=R(11,99);
+    if(Math.random()<.5){const p=prob({q:`${u}を${k}こ集めた数はいくつですか。`,ans:u*k,ex:`${u}*${k}`});
+      W(p,u*k/10,K1,'0が1つ少なくなっています。');W(p,u*k*10,K1,'0が1つ多くなっています。');
+      p.hint=[`${u}が${k}こ分の数です。`,`${u}が10こで${u*10}です。${k}を${u===1000?'千':'万'}の位から書きます。`,EQ(`${u}が${k}こ → ${k}に、0を${u===1000?3:4}つつける`),`${k}${u===1000?'000':'0000'}`];
+      p.sol=`<b>${u*k}</b>`;return p}
+    const p=prob({q:`${u*k}は、${u}を何こ集めた数ですか。`,ans:k,post:'こ'});
+    W(p,k*10,K1,'0の数がずれています。');if(k%10===0)W(p,k/10,K1,'0の数がずれています。');
+    p.hint=[`${u*k}の中に${u}がいくつあるかを考えます。`,`${u}が10こで${u*10}です。`,EQ(`${u*k}の下の${u===1000?3:4}けたの0をとると？`),`${u*k} ＝ ${k} と ${u===1000?'000':'0000'} → ${u}が□こ`];
+    p.sol=`${u}が${k}こで${u*k}。答えは <b>${k}</b>こ`;return p}
+  if(sub==='times'){const op=P(['×10','×100','÷10']),n=op==='÷10'?R(2,999)*10:R(2,999)*P([1,10]),ans=op==='×10'?n*10:op==='×100'?n*100:n/10;
+    const p=prob({q:`${n} ${op.replace('×','× ').replace('÷','÷ ')} ＝ □`,ans,ex:`${n}${op[0]==='×'?'*':'/'}${op.slice(1)}`});
+    if(op==='×10'){W(p,n*100,K2,'0を2つつけています。10倍は、0を1つつけた数です。');W(p,n,K2,'もとの数のままです。10倍は、0を1つつけた数です。')}
+    if(op==='×100'){W(p,n*10,K2,'0を1つしかつけていません。100倍は、0を2つつけた数です。');W(p,n*1000,K2,'0を3つつけています。100倍は、0を2つつけた数です。')}
+    if(op==='÷10'){W(p,n*10,K2,'10倍にしています。10でわると、一の位の0をとった数になります。');if(n%100===0)W(p,n/100,K2,'0を2つとっています。10でわると、0を1つとった数です。')}
+    p.hint=[op==='÷10'?`${n}を10でわります。`:`${n}を${op==='×10'?10:100}倍します。`,op==='÷10'?'一の位が0の数を10でわると、一の位の0をとった数になります。':`10倍すると位が1つ上がり、0を1つつけた数になります。100倍は0を2つつけます。`,
+      PT(HD.slice(8-Math.max(len(n),len(ans))),String(n).padStart(Math.max(len(n),len(ans)),' ').split('').map(c=>c===' '?'':c)),op==='×10'?`${n}に0を1つ → □`:op==='×100'?`${n}に0を2つ → □`:`${n}の一の位の0をとる → □`];
+    p.sol=`<b>${ans}</b>`;return p}
+  const u=P([1000,10000,100000]),B=R(1,8)*u*10;let k;do{k=R(1,19)}while(k%10===0);const ans=B+k*u;
+  const fig=S.nline(0,20,{major:5,lab:10,arrow:k,fmt:v=>B+v*u,m:46});
+  const p=prob({q:'↓のところの数はいくつですか。',fig,ans,key:'nl'+B+'/'+u+'/'+k});
+  W(p,B+k*u/10,K3,`1目もりを${u/10}と読んでいます。数字の書いてある間（${u*10}）が10目もりに分かれています。`);
+  W(p,B+k*u*10,K3,`1目もりを${u*10}と読んでいます。数字の書いてある間（${u*10}）が10目もりに分かれています。`);
+  W(p,B+k,K3,'1目もりを1と読んでいます。');
+  p.hint=['まず、1目もりがいくつを表すかを調べます。',`${B}から${B+u*10}までが10目もりなので、1目もりは${u}です。`,S.nline(0,20,{major:5,lab:10,arrow:k,fmt:v=>B+v*u,m:46,pts:{[k]:k+'目もり'}}),`${B} ＋ ${u}×${k} ＝ □`];
+  p.sol=`1目もりは${u}。${B}＋${u*k}＝${ans}　答えは <b>${ans}</b>`;return p});
+
+/* ---------- 3-08 かけ算の筆算① ---------- */
+unit('3-08','かけ算の筆算①',['くり上がりをたし忘れた','くり上がりをたしてからかけた','かけ算でなくたし算をした'],t=>{
+  const [K1,K2,K3]=['くり上がりをたし忘れた','くり上がりをたしてからかけた','かけ算でなくたし算をした'];
+  let a,b;do{a=Math.random()<.5?R(12,99):R(102,999);b=R(2,9)}while(mulNoC(a,b)===a*b||mulCfirst(a,b)===a*b||a%10===0);const s=a*b;
+  let q=`${a} × ${b} ＝ □`,u='';if(Math.random()<.3)[q,u]=P([[`1こ${a}円のパンを${b}こ買うと、代金は何円ですか。`,'円'],[`1箱に${a}まい入ったシールが${b}箱あります。全部で何まいですか。`,'まい']]);
+  const p=prob({q,ans:s,ex:`${a}*${b}`});
+  W(p,mulNoC(a,b),K1,'くり上がった数を、次の位のかけ算の答えにたし忘れています。');
+  W(p,mulCfirst(a,b),K2,'くり上がった数を先にたしてから、かけています。かけ算をしてから、くり上がった数をたします。');
+  W(p,a+b,K3,'たし算をしています。');
+  p.hint=[u?`1つ分が${a}で、${b}つ分です。式は ${a}×${b}`:`${a}に${b}をかけます。`,`一の位から順に${b}をかけます。くり上がった数は、次の位のかけ算の答えにたします。`,HS([{s:mcar(a,b),c:'cy'},{s:a},{s:b,op:'×'},{s:'□'.repeat(len(s)),bar:true,c:'q'}]),stepMul(a,b)];
+  p.sol=`${a}×${b}＝${s}　答えは <b>${s}</b>${u}`;return p});
+
+/* ---------- 3-09 円と球 ---------- */
+const CTERM=[['円の中心から、円のまわりまでひいた直線を何といいますか。','半径'],['円のまわりからまわりまで、中心を通ってひいた直線を何といいますか。','直径'],['どこから見ても円に見える形を何といいますか。','球'],['円のまん中の点を何といいますか。','中心']];
+const CTEX={'半径':'半径は、中心から円のまわりまでの直線です。','直径':'直径は、まわりからまわりまで中心を通る直線です（半径の2倍）。','球':'球は、ボールのように、どこから見ても円に見える形です。','中心':'中心は、円のまん中の点です。'};
+unit('3-09','円と球',['半径と直径の取りちがえ','円（球）のならび方の数えまちがい','中心・半径・直径のことば'],t=>{
+  const [K1,K2,K3]=['半径と直径の取りちがえ','円（球）のならび方の数えまちがい','中心・半径・直径のことば'];
+  const sub=t===K1?P(['rd','row']):t===K2?'row':t===K3?'term':P(['rd','rd','row','row','term']);
+  const H3='直径は半径の2倍、半径は直径の半分です。';
+  if(sub==='rd'){const r=R(2,15),ball=Math.random()<.3;
+    if(Math.random()<.5){const p=prob({q:`${ball?'半径が'+r+'cmのボール（球）':'下の円'}の直径は、何cmですか。`,fig:ball?'':S.circ('r',r+'cm'),ans:2*r,post:'cm',ex:`${r}*2`,key:'r2d'+r+ball});
+      W(p,r,K1,'半径のままです。直径は半径の2倍です。');if(r%2===0)W(p,r/2,K1,'半分にしています。直径は半径の2倍です。');
+      p.hint=['半径と直径のちがいを思い出します。',H3,S.circ('d','直径 ＝ 半径＋半径'),`${r} × 2 ＝ □`];p.sol=`${r}×2＝${2*r}　答えは <b>${2*r}</b>cm`;return p}
+    const d=2*r;const p=prob({q:`${ball?'直径が'+d+'cmのボール（球）':'下の円'}の半径は、何cmですか。`,fig:ball?'':S.circ('d',d+'cm'),ans:r,post:'cm',ex:`${d}/2`,key:'d2r'+r+ball});
+    W(p,d,K1,'直径のままです。半径は直径の半分です。');W(p,2*d,K1,'2倍にしています。半径は直径の半分です。');
+    p.hint=['半径と直径のちがいを思い出します。',H3,S.circ('r','半径 ＝ 直径の半分'),`${d} ÷ 2 ＝ □`];p.sol=`${d}÷2＝${r}　答えは <b>${r}</b>cm`;return p}
+  if(sub==='row'){const n=R(2,5),r=R(2,8),ball=Math.random()<.5,nm=ball?'ボール':'円',L=2*r*n;
+    if(Math.random()<.55){const p=prob({q:`同じ大きさの${nm}が${n}こ、箱にぴったり入っています。${nm}の半径は${r}cmです。箱の横の長さは何cmですか。`,fig:S.crow(n,'？cm',{ball,rl:r+'cm'}),ans:L,post:'cm',ex:`${r}*2*${n}`,key:`rw${n},${r},${ball}`});
+      W(p,r*n,K1,`半径の${n}こ分で計算しています。横の長さは、直径（${2*r}cm）の${n}こ分です。`);
+      W(p,2*r*(n-1),K2,`直径の${n-1}こ分になっています。${nm}は${n}こあります。`);W(p,2*r*(n+1),K2,`直径の${n+1}こ分になっています。${nm}は${n}こです。`);
+      p.hint=[`箱の横の長さは、${nm}の何の長さの何こ分かを考えます。`,`${H3}<br>横の長さは、直径の${n}こ分です。`,S.crow(n,`直径${2*r}cmが${n}こ`,{ball}),`${r}×2＝${2*r}、${2*r} × ${n} ＝ □`];
+      p.sol=`直径は${2*r}cm。${2*r}×${n}＝${L}　答えは <b>${L}</b>cm`;return p}
+    const p=prob({q:`同じ大きさの${nm}が${n}こ、横の長さ${L}cmの箱にぴったり入っています。${nm}の半径は何cmですか。`,fig:S.crow(n,L+'cm',{ball}),ans:r,post:'cm',ex:`${L}/${n}/2`,key:`rr${n},${r},${ball}`});
+    W(p,2*r,K1,'直径を答えています。半径は直径の半分です。');W(p,r*n,K2,`${L}を2でわっています。まず${n}こでわって、直径を求めます。`);
+    if(L%(n-1)===0)W(p,L/(n-1),K2,`${n-1}こでわっています。${nm}は${n}こです。`);if(L%(n+1)===0)W(p,L/(n+1),K2,`${n+1}こでわっています。${nm}は${n}こです。`);
+    p.hint=['まず、1この直径を求めます。',`横の長さ${L}cmは、直径の${n}こ分です。${H3}`,S.crow(n,`${L}cm＝直径×${n}`,{ball}),`${L}÷${n}＝${2*r}（直径）、${2*r} ÷ 2 ＝ □`];
+    p.sol=`直径は ${L}÷${n}＝${2*r}cm。半径は ${2*r}÷2＝${r}　答えは <b>${r}</b>cm`;return p}
+  const [q,ans]=P(CTERM);const p=prob({type:'choice',choices:['中心','半径','直径','球'],q,ans,key:'tm'+ans});
+  ['中心','半径','直径','球'].forEach(c=>{if(c!==ans)W(p,c,K3,CTEX[c])});
+  p.hint=['円や球のことばを思い出します。','中心・半径・直径は円のことば、球は立体の形のことばです。',S.circLab(),`問題の文に合うことばは？`];
+  p.sol=`答えは <b>${ans}</b>。${CTEX[ans]}`;return p});
+
+/* ---------- 3-10 小数 ---------- */
+const d1=n=>nd(n/10);
+unit('3-10','小数',['小数点をそろえずに計算した','0.1が何こ分のまちがい','目もりの読みまちがい','くり上がり・くり下がりのまちがい'],t=>{
+  const [K1,K2,K3,K4]=['小数点をそろえずに計算した','0.1が何こ分のまちがい','目もりの読みまちがい','くり上がり・くり下がりのまちがい'];
+  const sub=t===K1?'mix':t===K2?'count':t===K3?'line':t===K4?'dd':P(['mix','mix','dd','dd','count','line']);
+  const H3='小数点の位置をそろえて、整数と同じように計算します。答えの小数点は、上の小数点にそろえてうちます。';
+  if(sub==='mix'){const f=P(['x+n','x-n','n-x']);let X,n,ans,q,wr,hs;
+    if(f==='x+n'){n=R(1,9);do{X=R(11,99)}while(X%10===0);ans=X+10*n;q=`${d1(X)} ＋ ${n} ＝ □`;wr=X+n;hs=HS([{s:d1(X)},{s:n,op:'＋',sh:2},{s:'□.□',bar:true,c:'q'}])}
+    else if(f==='x-n'){n=R(1,8);do{X=R(10*n+11,99)}while(X%10===0);ans=X-10*n;q=`${d1(X)} − ${n} ＝ □`;wr=X-n;hs=HS([{s:d1(X)},{s:n,op:'−',sh:2},{s:'□.□',bar:true,c:'q'}])}
+    else{n=R(2,9);do{X=R(11,10*n-1)}while(X%10===0);ans=10*n-X;q=`${n} − ${d1(X)} ＝ □`;wr=10*(n-Math.floor(X/10))+X%10;hs=HS([{s:n+'.0'},{s:d1(X),op:'−'},{s:'□.□',bar:true,c:'q'}])}
+    const p=prob({type:'dec',q,ans:d1(ans),ex:q.replace(' ＝ □','').replace('＋','+').replace('−','-').replace(/ /g,'')});
+    W(p,d1(wr),K1,f==='n-x'?`整数の部分だけひいて、小数の部分をそのまま書いています。${n}は${n}.0と考えて、小数点をそろえます。`:`${n}を0.${n}のように、小数第一位にそろえています。${n}は一の位の数です。小数点をそろえます。`);
+    p.hint=['整数の'+n+'がどの位の数かを考えます。',H3,hs,f==='n-x'?`${n}.0 − ${d1(X)} ＝ □`:`0.1が${X}こと、0.1が${n*10}こを${f==='x+n'?'たす':'ひく'}`];
+    p.sol=`${q.replace('□',d1(ans))}　答えは <b>${d1(ans)}</b>`;return p}
+  if(sub==='dd'){if(Math.random()<.5){let A,B;do{A=R(11,79);B=R(11,79)}while(A%10+B%10<10||A%10===0||B%10===0);const s=A+B;
+      const p=prob({type:'dec',q:`${d1(A)} ＋ ${d1(B)} ＝ □`,ans:d1(s),ex:`${d1(A)}+${d1(B)}`});
+      W(p,d1(s-10),K4,'小数第一位からのくり上がりの1を、一の位にたし忘れています。');
+      W(p,nd(Math.floor(A/10)+Math.floor(B/10)+(A%10+B%10)/100),K4,`小数第一位の${A%10+B%10}をそのまま書いています。10になったら一の位に1くり上げます。`);
+      p.hint=['小数点をそろえて、小数第一位から計算します。',H3+'10になったら一の位に1くり上げます。',HS([{s:carries(A,B).replace(/(.)$/,'$1 '),c:'cy'},{s:d1(A)},{s:d1(B),op:'＋'},{s:'□.□',bar:true,c:'q'}]),`小数第一位：${A%10}＋${B%10}＝${A%10+B%10}、一の位：${Math.floor(A/10)}＋${Math.floor(B/10)}＋1`];
+      p.sol=`${d1(A)}＋${d1(B)}＝${d1(s)}　答えは <b>${d1(s)}</b>`;return p}
+    let A,B;do{A=R(21,99);B=R(11,A-10)}while(A%10>=B%10||A%10===0&&false);const d=A-B;
+    const p=prob({type:'dec',q:`${d1(A)} − ${d1(B)} ＝ □`,ans:d1(d),ex:`${d1(A)}-${d1(B)}`});
+    W(p,d1(subAbs(A,B)),K4,`小数第一位で、大きい方から小さい方をひいています（${B%10}−${A%10}）。ひけないときは一の位から1くり下げます。`);
+    W(p,d1(d+10),K4,'くり下げたあと、一の位を1へらし忘れています。');
+    p.hint=['小数点をそろえて、小数第一位から計算します。',H3+'ひけないときは、一の位から1くり下げます。',HS([{s:d1(A)},{s:d1(B),op:'−'},{s:'□.□',bar:true,c:'q'}]),`小数第一位：${A%10+10}−${B%10}、一の位：${Math.floor(A/10)-1}−${Math.floor(B/10)}`];
+    p.sol=`${d1(A)}−${d1(B)}＝${d1(d)}　答えは <b>${d1(d)}</b>`;return p}
+  if(sub==='count'){let k;do{k=R(2,99)}while(k%10===0);
+    if(Math.random()<.5){const p=prob({type:'dec',q:`0.1を${k}こ集めた数はいくつですか。`,ans:d1(k),ex:`0.1*${k}`});
+      W(p,nd(k/100),K2,'0.01にしています。0.1が10こで1です。');W(p,k,K2,'0.1のこ数をそのまま答えています。');
+      p.hint=[`0.1が${k}こ分の数です。`,'0.1が10こで1です。',S.tape([...Array(Math.floor(k/10))].map(()=>({w:10,l:'1'})).concat([{w:Math.max(k%10,4),l:`0.1×${k%10}`,c:'s2'}]),{top:`0.1が${k}こ`}),`0.1が${Math.floor(k/10)*10}こで${Math.floor(k/10)}、0.1が${k%10}こで0.${k%10}`];
+      p.sol=`<b>${d1(k)}</b>`;return p}
+    const p=prob({q:`${d1(k)}は、0.1を何こ集めた数ですか。`,ans:k,post:'こ'});
+    W(p,k*10,K2,'0.01がいくつ分かになっています。0.1が10こで1です。');W(p,k%10,K2,'小数の部分だけ数えています。1は0.1が10こです。');if(k>10)W(p,Math.floor(k/10)+k%10,K2,'1を0.1の1こと考えています。1は0.1が10こです。');
+    p.hint=[`${d1(k)}の中に0.1がいくつあるかを考えます。`,'1は、0.1が10こです。',S.nline(0,Math.max(10,Math.ceil(k/10)*10),{major:5,lab:10,arrow:k,fmt:v=>nd(v/10)}),`${Math.floor(k/10)}は0.1が${Math.floor(k/10)*10}こ、0.${k%10}は0.1が${k%10}こ`];
+    p.sol=`0.1が${k}こ。答えは <b>${k}</b>こ`;return p}
+  let k;do{k=R(1,29)}while(k%10===0);const fig=S.nline(0,30,{major:5,lab:10,arrow:k,fmt:v=>v/10});
+  const p=prob({type:'dec',q:'↓のところの数を小数で書きましょう。',fig,ans:d1(k),key:'dl'+k});
+  W(p,k,K3,'目もりの数をそのまま答えています。1目もりは0.1です。');W(p,nd(Math.floor(k/10)+(k%10)/100),K3,'1目もりを0.01と読んでいます。0と1の間が10目もりなので、1目もりは0.1です。');
+  if(k%10!==5)W(p,d1(k%10<5?Math.floor(k/10)*10+5:k-5),K3,'長い目もり（0.5）から数えまちがえています。');
+  p.hint=['まず、1目もりがいくつを表すかを調べます。','0から1までが10目もりなので、1目もりは0.1です。',S.nline(0,30,{major:5,lab:10,arrow:k,fmt:v=>v/10,pts:{[k]:k+'目もり'}}),`0.1が${k}こ → □`];
+  p.sol=`0.1が${k}こなので <b>${d1(k)}</b>`;return p});
+
+/* ---------- 3-11 重さ ---------- */
+const SCL=[{max:1000,st:10,lab:100,alt:5},{max:2000,st:20,lab:200,alt:10},{max:4000,st:50,lab:500,alt:10}];
+const kgg=v=>pr(Math.floor(v/1000),v%1000);
+unit('3-11','重さ',['単位のなおし方（1kg＝1000g・1t＝1000kg）','はかりの目もりの読みまちがい','1000gで1kgにくり上げなかった'],t=>{
+  const [K1,K2,K3]=['単位のなおし方（1kg＝1000g・1t＝1000kg）','はかりの目もりの読みまちがい','1000gで1kgにくり上げなかった'];
+  const sub=t===K1?'conv':t===K2?'scale':t===K3?'add':P(['scale','scale','conv','conv','add']);
+  if(sub==='scale'){const c=P(SCL);let v;do{v=c.st*R(1,c.max/c.st-1)}while(v%c.lab===0);const n=(v%c.lab)/c.st,base=v-n*c.st,big=v>=1000;
+    const fig=S.scale(c.max,c.st,c.lab,v),wv=base+n*c.alt,f=x=>big?kgg(x):x;
+    const p=prob(big?{type:'u2',labs:['kg','g'],q:'はかりの針は、何kg何gをさしていますか。',fig,ans:kgg(v),key:'sc'+c.max+v}:{q:'はかりの針は、何gをさしていますか。',fig,ans:v,post:'g',key:'sc'+c.max+v});
+    W(p,f(wv),K2,`1目もりを${c.alt}gと読んでいます。数字の間（${c.lab}g）が${c.lab/c.st}目もりに分かれているので、1目もりは${c.st}gです。`);
+    W(p,f(v+c.st),K2,'1目もりずれています。');W(p,f(v-c.st),K2,'1目もりずれています。');
+    p.hint=['まず、いちばん小さい1目もりが何gかを調べます。',`数字の書いてある目もりは${c.lab}gごとで、その間が${c.lab/c.st}目もりに分かれています。1目もりは${c.st}gです。`,S.scale(c.max,c.st,c.lab,v,`${base}gから${n}目もり先`),`${base} ＋ ${c.st}×${n} ＝ ${v}${big?'（g）→ □kg□g':' → □'}`];
+    p.sol=`${base}gから${c.st}gが${n}目もりで${v}g${big?`＝${Math.floor(v/1000)}kg${v%1000}g`:''}　答えは <b>${big?`${Math.floor(v/1000)}kg${v%1000}g`:v+'g'}</b>`;return p}
+  if(sub==='conv'){const f=P(['kg2g','kg2g','g2kg','t2kg']);
+    if(f==='t2kg'){const n=R(1,9);const p=prob({q:`${n}t は、何kgですか。`,ans:n*1000,post:'kg',ex:`${n}*1000`});
+      W(p,n*100,K1,'1t＝100kgと考えています。1t＝1000kgです。');W(p,n*10,K1,'1t＝10kgと考えています。1t＝1000kgです。');
+      p.hint=['tとkgの関係を思い出します。','1t＝1000kgです。',EQ(`1t＝1000kg<br>${n}t＝1000kgが${n}こ`),`1000 × ${n} ＝ □`];p.sol=`1000×${n}＝${n*1000}　答えは <b>${n*1000}</b>kg`;return p}
+    const k=R(1,5),g=P([R(1,9)*100,R(1,9)*100+R(1,9)*10,R(10,99),R(101,999)]),n=k*1000+g;
+    if(f==='kg2g'){const p=prob({q:`${k}kg${g}g は、何gですか。`,ans:n,post:'g',ex:`${k}*1000+${g}`});
+      W(p,k*100+g,K1,'1kg＝100gと考えています。1kg＝1000gです。');if(g<100)W(p,+(String(k)+String(g)),K1,`${k}と${g}をそのまま並べています。間に0が入ります。`);
+      p.hint=['kgの部分をgになおしてから、たします。','1kg＝1000gです。',PT(['千','百','十','一'],[k,'□','□','□']),`${k}kg＝${k*1000}g、${k*1000}＋${g} ＝ □`];
+      p.sol=`${k*1000}＋${g}＝${n}　答えは <b>${n}</b>g`;return p}
+    const p=prob({type:'u2',labs:['kg','g'],q:`${n}g は、何kg何gですか。`,ans:pr(k,g)});
+    W(p,pr(Math.floor(n/100),n%100),K1,'100gを1kgと考えています。1kg＝1000gです。');
+    p.hint=[`${n}gの中に1000gがいくつあるかを考えます。`,'1000g＝1kgです。千の位の数がkgになります。',PT(['千','百','十','一'],String(n).split('')),`${n}＝${k*1000}＋${g} → □kg□g`];
+    p.sol=`${k*1000}g＝${k}kg なので <b>${k}kg${g}g</b>`;return p}
+  const k=R(1,3);let y,z;do{y=R(3,9)*100+(Math.random()<.5?R(1,9)*10:0);z=R(3,9)*100}while(y+z<=1000);
+  const q=P([`${k}kg${y}g ＋ ${z}g は、何kg何gですか。`,`重さ${k}kg${y}gのかごに、${z}gのりんごを入れました。全体の重さは何kg何gですか。`]);
+  const p=prob({type:'u2',labs:['kg','g'],q,ans:pr(k+1,y+z-1000),key:`wa${k},${y},${z}`});
+  W(p,pr(k,y+z),K3,`${y+z}gのままです。1000g＝1kgなので、${y+z}g＝1kg${y+z-1000}gです。`);
+  W(p,pr(k,y+z-1000),K3,'1000gを1kgにしたのに、kgに1をたし忘れています。');
+  p.hint=['kgはkgどうし、gはgどうしでたします。','gが1000以上になったら、1000g＝1kgとしてkgにくり上げます。',S.tape([{w:k*1000+y,l:`${k}kg${y}g`},{w:Math.max(z,700),l:z+'g',c:'s2'}],{top:'□kg□g'}),`${y}g＋${z}g＝${y+z}g＝1kg${y+z-1000}g → ${k}kg＋1kg`];
+  p.sol=`${y}＋${z}＝${y+z}g＝1kg${y+z-1000}g。答えは <b>${k+1}kg${y+z-1000}g</b>`;return p});
+
+/* ---------- 3-12 分数 ---------- */
+unit('3-12','分数',['分母どうしもたした','1を分数で表すまちがい','分数の意味（何こ分）のまちがい'],t=>{
+  const [K1,K2,K3]=['分母どうしもたした','1を分数で表すまちがい','分数の意味（何こ分）のまちがい'];
+  const sub=t===K1?'add':t===K2?'one':t===K3?'mean':P(['add','add','sub','one','mean','mean']);
+  const H3='分母が同じ分数のたし算・ひき算は、分母はそのままで、分子だけを計算します。';
+  if(sub==='add'||sub==='sub'){const d=R(3,12);let a,b;
+    if(sub==='add'){do{a=R(1,d-1);b=R(1,d-1)}while(a+b>d||(gcd(a+b,d)>1&&a+b<d))}else{do{a=R(2,d-1);b=R(1,a-1)}while(gcd(a-b,d)>1)}
+    const n=sub==='add'?a+b:a-b,ans=fs(n,d),op=sub==='add'?'＋':'−';
+    const p=prob({type:'frac',noRed:true,q:`${FX(a,d)} ${op} ${FX(b,d)} ＝ □`,ans,ex:`${a}/${d}${sub==='add'?'+':'-'}${b}/${d}`});
+    if(sub==='add')W(p,`${n}/${2*d}`,K1,'分母どうしもたしています。分母はそのままで、分子だけをたします。');
+    p.hint=[`${FX(1,d)}が何こ分になるかを考えます。`,H3+(n===d?`<br>${FX(d,d)}は1です。`:''),S.fbars(n,d,1,`${FX(1,d)}が ${a}こ${op}${b}こ`),`${FX(1,d)}が（${a}${op}${b}）こ → □`];
+    p.sol=`${FX(1,d)}が${n}こで ${n===d?`${FX(d,d)}＝1`:FX(n,d)}　答えは <b>${n===d?'1':FX(n,d)}</b>`;return p}
+  if(sub==='one'){const d=R(3,12);
+    if(Math.random()<.3){const p=prob({q:`1は、${FX(1,d)}を何こ集めた数ですか。`,ans:d,post:'こ'});W(p,1,K2,`1は${FX(1,d)}が1こではありません。${FX(d,d)}＝1です。`);
+      p.hint=['1を分数で表すと、分母と分子が同じ分数になります。',`${FX(d,d)}＝1です。`,S.fbars(d,d,1,`${FX(1,d)}が□こで1`),`${FX(d,d)} → ${FX(1,d)}が□こ`];p.sol=`${FX(d,d)}＝1 なので <b>${d}</b>こ`;return p}
+    let a;do{a=R(1,d-1)}while(gcd(a,d)>1||2*a===d);const f=Math.random()<.5;
+    const p=prob({type:'frac',noRed:true,q:f?`1 − ${FX(a,d)} ＝ □`:`${FX(a,d)} ＋ □ ＝ 1`,ans:fs(d-a,d),ex:`1-${a}/${d}`});
+    W(p,`${a}/${d}`,K2,`${FX(a,d)}をそのまま答えています。1を${FX(d,d)}と考えて計算します。`);if(a>1)W(p,`${a-1}/${d}`,K2,`1を${FX(1,d)}と考えています。1は${FX(d,d)}です。`);
+    p.hint=['1を分母が'+d+'の分数になおします。',`1＝${FX(d,d)}です。${H3}`,S.fbars(a,d,1,`青が${FX(a,d)}。白いところは？`),`${FX(d,d)} − ${FX(a,d)} ＝ □`];
+    p.sol=`${FX(d,d)}−${FX(a,d)}＝${FX(d-a,d)}　答えは <b>${FX(d-a,d)}</b>`;return p}
+  const d=R(3,12),f=P(['kp','how','m']);let k;do{k=R(2,d)}while(gcd(k,d)>1&&k<d);
+  if(f==='how'){const p=prob({q:`${FX(k,d)}は、${FX(1,d)}の何こ分ですか。`,ans:k,post:'こ分'});W(p,d,K3,'分母の数を答えています。何こ分かは分子が表します。');if(k>1)W(p,1,K3,'分子の数が「何こ分」を表します。');
+    p.hint=['分子と分母が何を表すかを思い出します。','分母は「何等分したか」、分子は「そのいくつ分か」を表します。',S.fbars(k,d,1,`${FX(1,d)}が□こ`),`${FX(k,d)}の分子は？`];p.sol=`${FX(1,d)}の <b>${k}</b>こ分`;return p}
+  const q=f==='kp'?`${FX(1,d)}の${k}こ分は、いくつですか。`:`1mを${d}等分した${k}こ分の長さは、何mですか。`;
+  const p=prob({type:'frac',noRed:true,q,ans:fs(k,d),post:f==='m'?'m':'',ex:`${k}/${d}`});
+  W(p,`1/${d*k}`,K3,`分母に${k}をかけています。${FX(1,d)}の${k}こ分は、分子が${k}になります。`);
+  if(k<d)W(p,`${d}/${k}`,K3,'分子と分母が逆になっています。分母は「何等分したか」、分子は「そのいくつ分か」です。');
+  p.hint=[f==='m'?`1mを${d}等分した1こ分は${FX(1,d)}mです。`:`${FX(1,d)}が${k}こ集まった数です。`,'分母は「何等分したか」、分子は「そのいくつ分か」を表します。',S.fbars(k,d,1,`${d}等分した${k}こ分`),`分母は${d}、分子は${k} → □`];
+  p.sol=`答えは <b>${k===d?'1':FX(k,d)}</b>${f==='m'?'m':''}`;return p});
+
+/* ---------- 3-13 □を使った式 ---------- */
+const BX_ST=[
+  {f:'＋',st:(a,b)=>`はじめにあめが□こありました。${a}こもらったので、全部で${b}こになりました。`,w:'はじめの数 ＋ もらった数 ＝ 全部の数'},
+  {f:'−',st:(a,b)=>`色紙が□まいありました。${a}まい使ったので、残りが${b}まいになりました。`,w:'はじめの数 − 使った数 ＝ 残りの数'},
+  {f:'×',st:(a,b)=>`1ふくろ□こ入りのみかんを${a}ふくろ買うと、全部で${b}こでした。`,w:'1ふくろの数 × ふくろの数 ＝ 全部の数'},
+  {f:'÷',st:(a,b)=>`□cmのリボンを${a}人で同じ長さに分けると、1人分は${b}cmでした。`,w:'全部の長さ ÷ 人数 ＝ 1人分の長さ'}];
+unit('3-13','□を使った式',['□を求める計算のえらびまちがい（＋・−）','□を求める計算のえらびまちがい（×・÷）','場面を式に表すまちがい'],t=>{
+  const [K1,K2,K3]=['□を求める計算のえらびまちがい（＋・−）','□を求める計算のえらびまちがい（×・÷）','場面を式に表すまちがい'];
+  const sub=t===K3?'st':t?'eq':P(['eq','eq','st']);
+  if(sub==='st'){const s=P(BX_ST);let a,b;
+    if(s.f==='＋'){a=R(3,30);b=a+R(3,40)}else if(s.f==='−'){a=R(3,30);b=R(3,40)}else{a=R(2,9);b=a*R(2,9)}
+    if(s.f==='÷'){a=R(2,9);b=R(2,9)}
+    const CH=['＋','−','×','÷'].map(o=>`□${o}${a}＝${b}`),ans=`□${s.f}${a}＝${b}`;
+    const p=prob({type:'choice',choices:CH,q:`${s.st(a,b)}<br>この場面を式に表したものはどれですか。`,ans,key:'bs'+s.f+a+','+b});
+    CH.forEach(c=>{if(c!==ans)W(p,c,K3,`「${c}」は場面と合いません。ことばの式は「${s.w}」です。`)});
+    p.hint=['わからない数を□として、お話の順に式に表します。',`ことばの式：${s.w}`,s.f==='＋'?S.tape([{w:Math.max(b-a,b*.3),l:'□'},{w:Math.max(a,b*.3),l:a,c:'s2'}],{top:b}):s.f==='−'?S.tape([{w:Math.max(b,(a+b)*.3),l:b},{w:Math.max(a,(a+b)*.3),l:a,c:'s2'}],{top:'□'}):s.f==='×'?S.tape(Array.from({length:a},()=>({w:1,l:'□'})),{top:b}):S.tape(Array.from({length:a},()=>({w:1,l:b})),{top:'□'}),
+      `□ ${s.f} ${a} ＝ ${b}`];
+    p.sol=`${s.w} なので <b>${ans}</b>`;return p}
+  const op=t===K1?P(['x+a','a+x','x-a','a-x']):t===K2?P(['x*a','a*x']):P(['x+a','a+x','x-a','a-x','x*a','a*x','x/a']);let a,x,b,q,h4,h5;
+  if(op==='x+a'||op==='a+x'){x=R(5,80);a=R(3,60);b=x+a;q=op==='x+a'?`□ ＋ ${a} ＝ ${b}`:`${a} ＋ □ ＝ ${b}`;h5=`□ ＝ ${b} − ${a}`;h4=S.tape([{w:Math.max(x,b*.3),l:'□'},{w:Math.max(a,b*.3),l:a,c:'s2'}],{top:b})}
+  else if(op==='x-a'){x=R(20,99);a=R(2,Math.floor(x/2)-1);b=x-a;q=`□ − ${a} ＝ ${b}`;h5=`□ ＝ ${b} ＋ ${a}`;h4=S.tape([{w:Math.max(b,x*.3),l:b},{w:Math.max(a,x*.3),l:a,c:'s2'}],{top:'□'})}
+  else if(op==='a-x'){a=R(20,99);x=R(2,a-2);b=a-x;q=`${a} − □ ＝ ${b}`;h5=`□ ＝ ${a} − ${b}`;h4=S.tape([{w:Math.max(b,a*.3),l:b},{w:Math.max(x,a*.3),l:'□',c:'s2'}],{top:a})}
+  else if(op==='x*a'||op==='a*x'){a=R(2,9);x=R(2,9);b=a*x;q=op==='x*a'?`□ × ${a} ＝ ${b}`:`${a} × □ ＝ ${b}`;h5=`□ ＝ ${b} ÷ ${a}`;h4=S.tape(Array.from({length:op==='x*a'?a:x},()=>({w:1,l:op==='x*a'?'□':a})),{top:b})}
+  else{a=R(2,9);b=R(2,9);x=a*b;q=`□ ÷ ${a} ＝ ${b}`;h5=`□ ＝ ${b} × ${a}`;h4=S.tape(Array.from({length:a},()=>({w:1,l:b})),{top:'□'})}
+  const p=prob({q:`□にあてはまる数を求めましょう。<br>${q}`,ans:x,key:'bx'+q,ex:h5.replace('□ ＝ ','').replace('−','-').replace('×','*').replace('÷','/').replace('＋','+').replace(/ /g,'')});
+  if(op==='x+a'||op==='a+x')W(p,b+a,K1,`たし算をしています。□は、${b}から${a}をひいて求めます。`);
+  if(op==='x-a')W(p,b-a,K1,`ひき算をしています。□は、${b}に${a}をたして求めます。`);
+  if(op==='a-x')W(p,a+b,K1,`たし算をしています。□は、${a}から${b}をひいて求めます。`);
+  if(op==='x*a'||op==='a*x'){W(p,b*a,K2,`かけ算をしています。□は、${b}を${a}でわって求めます。`);if(b>a)W(p,b-a,K2,`ひき算をしています。□は、${b}を${a}でわって求めます。`)}
+  if(op==='x/a'&&b%a===0)W(p,b/a,K2,`わり算をしています。□は、${b}に${a}をかけて求めます。`);
+  p.hint=['□がどこにあるかを確かめ、図に表して考えます。','たし算の□はひき算で、かけ算の□はわり算で求めます（逆の計算）。',h4,h5];
+  p.sol=`${h5}＝${x}　答えは <b>${x}</b>`;return p});
+
+/* ---------- 3-14 かけ算の筆算② ---------- */
+unit('3-14','かけ算の筆算②',['2だんめを1けたずらさなかった','くり上がりのまちがい','十の位のかけ算をし忘れた'],t=>{
+  const [K1,K2,K3]=['2だんめを1けたずらさなかった','くり上がりのまちがい','十の位のかけ算をし忘れた'];
+  let a,b,b1,b2,p1,p2;do{a=Math.random()<.6?R(12,99):R(102,999);b=R(12,99);b1=b%10;b2=Math.floor(b/10);p1=a*b1;p2=a*b2}while(b1===0||a%10===0||mulNoC(a,b1)+mulNoC(a,b2)*10===a*b);const s=a*b;
+  let q=`${a} × ${b} ＝ □`,u='';if(Math.random()<.25)[q,u]=P([[`1こ${a}円のおかしを${b}こ買うと、代金は何円ですか。`,'円'],[`1日に${a}m走ります。${b}日では何m走りますか。`,'m']]);
+  const p=prob({q,ans:s,ex:`${a}*${b}`});
+  W(p,p1+p2,K1,`${a}×${b2}の答え（${p2}）は、十の位の${b2}をかけたものなので、1けた左にずらして書きます。`);
+  W(p,mulNoC(a,b1)+mulNoC(a,b2)*10,K2,'かけ算のくり上がりをたし忘れています。');
+  W(p,p1,K3,`十の位の${b2}をかけ忘れています。`);W(p,p1+b2,K3,`十の位は${b2}をかけるので、${a}×${b2}を計算します。`);
+  p.hint=[u?`式は ${a}×${b}`:`${a}に${b}をかけます。`,`${b}を${b1}と${b2*10}に分けます。まず${a}×${b1}、次に${a}×${b2}を計算して1けた左にずらして書き、たします。`,
+    HS([{s:a},{s:b,op:'×'},{s:p1,bar:true},{s:p2,sh:1},{s:'□'.repeat(len(s)),bar:true,c:'q'}]),`${a}×${b1}＝${p1}、${a}×${b2*10}＝${p2*10}、${p1} ＋ ${p2*10} ＝ □`];
+  p.sol=`${p1}＋${p2*10}＝${s}　答えは <b>${s}</b>${u}`;return p});
+
+/* ---------- 3-15 三角形と角 ---------- */
+const TRI=['二等辺三角形','正三角形','どちらでもない'];
+unit('3-15','三角形と角',['二等辺三角形・正三角形の見分け方','辺の長さで角の大きさをくらべた','まわりの長さの計算のまちがい'],t=>{
+  const [K1,K2,K3]=['二等辺三角形・正三角形の見分け方','辺の長さで角の大きさをくらべた','まわりの長さの計算のまちがい'];
+  const sub=t===K1?'kind':t===K2?'ang':t===K3?'per':P(['kind','kind','ang','per','per']);
+  if(sub==='kind'){const ty=P(['iso','iso','equ','sca']);let sd;
+    if(ty==='equ'){const s=R(3,9);sd=[s,s,s]}else if(ty==='iso'){let s,o;do{s=R(3,9);o=R(3,9)}while(o===s||o>=2*s);sd=SH([s,s,o])}else{let x,y,z;do{x=R(3,9);y=R(3,9);z=R(3,9)}while(x===y||y===z||x===z||Math.max(x,y,z)*2>=x+y+z);sd=[x,y,z]}
+    const ans=ty==='iso'?TRI[0]:ty==='equ'?TRI[1]:TRI[2],[AB,BC,CA]=sd;
+    const p=prob({type:'choice',choices:TRI,q:'下の三角形は、何という三角形ですか。',fig:S.tri3(BC,CA,AB,sd.map(v=>v+'cm')),ans,key:'tk'+sd});
+    const ex={[TRI[0]]:'2つの辺の長さが等しい三角形が二等辺三角形です。',[TRI[1]]:'3つの辺の長さがすべて等しい三角形が正三角形です。',[TRI[2]]:''};
+    TRI.forEach(c=>{if(c===ans)return;let m='';
+      if(ty==='equ')m='3つの辺の長さがすべて等しいので、正三角形です。';
+      if(ty==='iso')m=c===TRI[1]?'3つの辺がすべて等しいわけではありません。等しいのは2つの辺です。':'長さが等しい辺が2つあります。';
+      if(ty==='sca')m='長さが等しい辺がありません。';
+      W(p,c,K1,m+ex[ans])});
+    p.hint=['3つの辺の長さをくらべます。','二等辺三角形：2つの辺の長さが等しい<br>正三角形：3つの辺の長さがすべて等しい',S.tri3(BC,CA,AB,sd.map(v=>v+'cm')),`辺の長さ：${sd.join('cm、')}cm　等しい辺はいくつ？`];
+    p.sol=`等しい辺が${ty==='equ'?'3つ':ty==='iso'?'2つ':'ない'}ので <b>${ans}</b>`;return p}
+  if(sub==='ang'){const same=Math.random()<.2;let d1,d2;do{d1=R(25,80);d2=same?d1:R(25,80)}while(!same&&Math.abs(d1-d2)<12);
+    const big=d1>d2?0:1,lb=same?[R(60,90),R(110,130)]:big===0?[R(55,80),R(105,130)]:[R(105,130),R(55,80)];
+    const ans=same?'同じ':['あ','い'][big],fig=S.angs([[d1,lb[0],'あ'],[d2,lb[1],'い']]);
+    const p=prob({type:'choice',choices:['あ','い','同じ'],q:'あといの角では、どちらの角が大きいですか。',fig,ans,key:'ag'+d1+','+d2+','+lb});
+    ['あ','い','同じ'].forEach(c=>{if(c===ans)return;W(p,c,K2,c==='同じ'?'辺の開きぐあいがちがいます。角の大きさは、辺の開きぐあいでくらべます。':'辺の長さでくらべていませんか。角の大きさは辺の長さに関係なく、辺の開きぐあいで決まります。')});
+    p.hint=['角の大きさは何で決まるかを考えます。','角の大きさは、辺の開きぐあいで決まります。辺の長さには関係ありません。',S.angs([[d1,60,'あ'],[d2,60,'い']]),'辺の長さをそろえた図で、開きぐあいをくらべると？'];
+    p.sol=same?'開きぐあいが同じなので <b>同じ</b>':`開きぐあいが大きいのは <b>${ans}</b>`;return p}
+  const ty=P(['iso','equ','equs']);
+  if(ty==='iso'){let s,o;do{s=R(3,12);o=R(3,12)}while(o===s||o>=2*s);const ans=2*s+o;
+    const p=prob({q:`二等辺三角形で、長さの等しい2つの辺がそれぞれ${s}cm、もう1つの辺が${o}cmです。まわりの長さは何cmですか。`,ans,post:'cm',ex:`${s}*2+${o}`});
+    W(p,s+o,K3,'等しい辺は2つあるので、2回たします。');W(p,s+2*o,K3,`長さの等しい2つの辺は${s}cmのほうです。`);W(p,3*s,K3,'3つの辺がすべて等しいのは正三角形です。');
+    const sd=[s,s,o];p.hint=['まわりの長さは、3つの辺の長さの合計です。','二等辺三角形は、2つの辺の長さが等しい三角形です。',S.tri3(o,s,s,[s+'cm',o+'cm',s+'cm']),`${s} ＋ ${s} ＋ ${o} ＝ □`];
+    p.sol=`${s}＋${s}＋${o}＝${ans}　答えは <b>${ans}</b>cm`;return p}
+  const s=R(3,15);
+  if(ty==='equ'){const p=prob({q:`1つの辺の長さが${s}cmの正三角形があります。まわりの長さは何cmですか。`,ans:3*s,post:'cm',ex:`${s}*3`});
+    W(p,2*s,K3,'辺は3つあります。');W(p,s,K3,'まわりの長さは、3つの辺の長さの合計です。');
+    p.hint=['まわりの長さは、3つの辺の長さの合計です。','正三角形は、3つの辺の長さがすべて等しい三角形です。',S.tri3(s,s,s,[s+'cm',s+'cm',s+'cm']),`${s} × 3 ＝ □`];p.sol=`${s}×3＝${3*s}　答えは <b>${3*s}</b>cm`;return p}
+  const p=prob({q:`まわりの長さが${3*s}cmの正三角形があります。1つの辺の長さは何cmですか。`,ans:s,post:'cm',ex:`${3*s}/3`});
+  W(p,3*s,K3,'まわりの長さのままです。正三角形は3つの辺が等しいので、3でわります。');if(3*s%2===0)W(p,3*s/2,K3,'2でわっています。辺は3つあります。');
+  p.hint=['まわりの長さは、3つの辺の長さの合計です。','正三角形は、3つの辺の長さがすべて等しいので、まわりの長さを3でわります。',S.tri3(1,1,1,['□cm','□cm','□cm'],`3つの辺の合計が${3*s}cm`),`${3*s} ÷ 3 ＝ □`];
+  p.sol=`${3*s}÷3＝${s}　答えは <b>${s}</b>cm`;return p});
+
+/* ---------- 3-16 表とぼうグラフ ---------- */
+const BG=[{t:'すきな動物',n:['犬','ねこ','うさぎ','金魚','小鳥']},{t:'すきなくだもの',n:['りんご','みかん','いちご','ぶどう','もも']},{t:'すきな色',n:['赤','青','黄','緑','白']},{t:'休んだ人の数（曜日）',n:['月','火','水','木','金']}];
+unit('3-16','表とぼうグラフ',['1目もりを1と読んだ','グラフの読みとり（多い・ちがい）','表の合計のまちがい'],t=>{
+  const [K1,K2,K3]=['1目もりを1と読んだ','グラフの読みとり（多い・ちがい）','表の合計のまちがい'];
+  const sub=t===K1?P(['tick','read','diff']):t===K2?P(['diff','max']):t===K3?'table':P(['tick','read','read','diff','max','table']);
+  const g=P(BG),k=R(4,5),nm=g.n.slice(0,k),u=P([2,5,10]);let ks;do{ks=[...Array(k)].map(()=>R(2,13))}while(new Set(ks).size<k);const vs=ks.map(x=>x*u);
+  const fig=S.bars(nm,vs,u),T=`下のぼうグラフは、${g.t}を調べたものです。`;
+  if(sub==='table'){const tot=vs.reduce((x,y)=>x+y,0),tb=`<table class="vt"><tr><th></th>${nm.map(x=>`<th>${x}</th>`).join('')}<th>合計</th></tr><tr><th>人数</th>${vs.map(v=>`<td>${v}</td>`).join('')}<td class="q">□</td></tr></table>`;
+    const p=prob({q:`下の表は、${g.t}を調べたものです。合計は何人ですか。`,fig:tb,ans:tot,post:'人',ex:vs.join('+'),key:'tb'+vs});
+    vs.forEach((v,i)=>W(p,tot-v,K3,`「${nm[i]}」の${v}人をたし忘れています。`));
+    p.hint=['合計は、すべての人数をたした数です。','1つずつ順にたしていきます。たし忘れがないように、たした数に印をつけます。',tb,vs.join(' ＋ ')+' ＝ □'];
+    p.sol=`${vs.join('＋')}＝${tot}　答えは <b>${tot}</b>人`;return p}
+  if(sub==='tick'){const p=prob({q:T+'1目もりは何人を表していますか。',fig,ans:u,post:'人',key:'tk'+vs});
+    W(p,1,K1,`数字の書いてある目もりを見ると、5目もりで${5*u}人です。1目もりは1人ではありません。`);W(p,5*u,K1,`${5*u}人は5目もり分です。`);
+    p.hint=['数字の書いてある目もりを見ます。',`0から${5*u}までが5目もりに分かれています。`,S.bars(nm,vs,u,{cap:`0〜${5*u}人が5目もり`}),`${5*u} ÷ 5 ＝ □`];p.sol=`${5*u}÷5＝${u}　答えは <b>${u}</b>人`;return p}
+  if(sub==='read'){const i=R(0,k-1);const p=prob({q:T+`「${nm[i]}」は何人ですか。`,fig,ans:vs[i],post:'人',key:'rd'+vs+i});
+    W(p,ks[i],K1,`目もりの数をそのまま答えています。1目もりは${u}人です。`);if(ks[i]%2===0&&u===10)W(p,ks[i]*5,K1,'1目もりを5人と読んでいます。');
+    p.hint=['まず、1目もりが何人かを調べます。',`5目もりで${5*u}人なので、1目もりは${u}人です。`,S.bars(nm,vs,u,{hl:[i]}),`${u} × ${ks[i]}（目もり） ＝ □`];p.sol=`${u}×${ks[i]}＝${vs[i]}　答えは <b>${vs[i]}</b>人`;return p}
+  if(sub==='diff'){let i,j;do{i=R(0,k-1);j=R(0,k-1)}while(vs[i]<=vs[j]);const d=vs[i]-vs[j];
+    const p=prob({q:T+`「${nm[i]}」は「${nm[j]}」より何人多いですか。`,fig,ans:d,post:'人',ex:`${vs[i]}-${vs[j]}`,key:'df'+vs+i+j});
+    W(p,ks[i]-ks[j],K1,`目もりの数のちがいをそのまま答えています。1目もりは${u}人です。`);W(p,vs[i]+vs[j],K2,'たし算をしています。「何人多い」はちがいを求めるので、ひき算です。');
+    p.hint=['2つのぼうの人数を読んで、ちがいを求めます。',`1目もりは${u}人です。「何人多い」はひき算です。`,S.bars(nm,vs,u,{hl:[i,j],nums:true}),`${vs[i]} − ${vs[j]} ＝ □`];p.sol=`${vs[i]}−${vs[j]}＝${d}　答えは <b>${d}</b>人`;return p}
+  const mi=vs.indexOf(Math.max(...vs)),ans=nm[mi],asc=Math.random()<.5;
+  const p=prob({type:'choice',choices:nm,q:T+(asc?'いちばん多いのはどれですか。':'いちばん多いのはどれですか。'),fig,ans,key:'mx'+vs});
+  nm.forEach((c,i)=>{if(i!==mi)W(p,c,K2,`「${c}」は${vs[i]}人、「${ans}」は${vs[mi]}人です。ぼうがいちばん長いものをえらびます。`)});
+  p.hint=['ぼうの長さで、人数の多い少ないがわかります。','ぼうがいちばん長いものが、いちばん多いものです。',S.bars(nm,vs,u,{nums:true}),'いちばん長いぼうは？'];p.sol=`いちばん多いのは <b>${ans}</b>（${vs[mi]}人）`;return p});
+
+/* ---------- 3-17 2けた÷1けた（簡単） ---------- */
+unit('3-17','2けた÷1けた（簡単）',['十の位を分けたあと0をつけ忘れた','一の位（または十の位）を分け忘れた','かけ算をした'],t=>{
+  const [K1,K2,K3]=['十の位を分けたあと0をつけ忘れた','一の位（または十の位）を分け忘れた','かけ算をした'];
+  const sub=t===K2?'split':t?P(['tens','split']):P(['tens','split','split']);
+  if(sub==='tens'){const b=R(2,9),tt=R(1,Math.floor(9/b)),a=b*tt*10,ans=tt*10;
+    let q=`${a} ÷ ${b} ＝ □`,u='';if(Math.random()<.3)[q,u]=[`${a}まいの色紙を、${b}人で同じ数ずつ分けると、1人分は何まいですか。`,'まい'];
+    const p=prob({q,ans,ex:`${a}/${b}`});W(p,tt,K1,`10のまとまりで考えたので、答えは${tt}ではなく${tt}0です。`);W(p,a*b,K3,'かけ算をしています。');
+    p.hint=[`${a}を10のまとまりで考えます。`,`${a}は10が${a/10}こ。10が${a/10}こ÷${b}＝10が□こ`,S.blocks(Array.from({length:b},()=>({t:tt,o:0})),{op:'｜',cap:`10のたばを${b}つに分ける`}),`${a/10}÷${b}＝${tt} → 10が${tt}こで □`];
+    p.sol=`10が${a/10}こ÷${b}＝10が${tt}こ。答えは <b>${ans}</b>${u}`;return p}
+  const b=R(2,4),tt=R(1,Math.floor(9/b)),o=R(1,Math.floor(9/b)),ans=10*tt+o,a=b*ans;
+  let q=`${a} ÷ ${b} ＝ □`,u='';if(Math.random()<.3)[q,u]=[`${a}このビー玉を、${b}人で同じ数ずつ分けると、1人分は何こですか。`,'こ'];
+  const p=prob({q,ans,ex:`${a}/${b}`});
+  W(p,tt+o,K1,`十の位を分けた答えは${tt}ではなく${tt}0です。${tt}0と${o}をたします。`);W(p,10*tt,K2,`十の位だけ分けて、一の位の${a%10}を分け忘れています。`);W(p,o,K2,`一の位だけ分けて、十の位の${Math.floor(a/10)}0を分け忘れています。`);W(p,a*b,K3,'かけ算をしています。');
+  p.hint=[`${a}を${Math.floor(a/10)*10}と${a%10}に分けて考えます。`,`${Math.floor(a/10)*10}÷${b}と${a%10}÷${b}を計算して、答えをたします。`,S.blocks(Array.from({length:b},()=>({t:tt,o})),{op:'｜',cap:`${b}つに同じ数ずつ分ける`}),`${Math.floor(a/10)*10}÷${b}＝${tt*10}、${a%10}÷${b}＝${o}、${tt*10}＋${o} ＝ □`];
+  p.sol=`${tt*10}＋${o}＝${ans}　答えは <b>${ans}</b>${u}`;return p});
+
+/* ================================================================
    6年生
    ================================================================ */
 /* ---------- 分数・小数・比の道具 ---------- */
@@ -1850,7 +2461,7 @@ function draw(){const c=Q.cur,p=c.p,u=U(c.id);
     :p.type==='frac'
       ?`<div class="ansrow" id="ar">${pre}${B(0,' sm')}<span class="fxin">${B(1,' sm')}<i></i>${B(2,' sm')}</span>${post}</div><div class="cap">上が分子、下が分母。帯分数・整数は左の□も使います（□をタップか ▶ で移動）</div>`
     :p.type==='u2'
-      ?`<div class="ansrow" id="ar">${pre}${B(0,' sm')}<span>${p.labs[0]}</span>${B(1,' sm')}<span>${p.labs[1]}</span>${post}</div><div class="cap">□をタップするか ▶ で入れる場所が変わります（0のときは空のままでOK）</div>`
+      ?`<div class="ansrow" id="ar">${pre}${B(0,' sm')}<span class="lb">${p.labs[0]}</span>${B(1,' sm')}${p.labs[1]?`<span class="lb">${p.labs[1]}</span>`:''}${post}</div><div class="cap">□をタップするか ▶ で入れる場所が変わります（0のときは空のままでOK）</div>`
     :p.type==='ratio'
       ?`<div class="ansrow" id="ar">${pre}${B(0,' sm')}<span>：</span>${B(1,' sm')}${post}</div><div class="cap">□をタップするか ▶ で入れる場所が変わります</div>`
       :`<div class="ansrow" id="ar">${pre}<span class="box on">${esc(c.val[0])}</span>${post}</div>`;
@@ -1879,7 +2490,7 @@ function key(k){const c=Q.cur;if(c.done)return;const b=c.box,t=c.p.type;
   if(k==='n'){c.box=(b+1)%c.val.length}
   else if(k==='d'){c.val[b]=c.val[b].slice(0,-1)}
   else if(k==='.'){if(c.val[b].indexOf('.')>=0)return;if(c.val[b]==='')c.val[b]='0';c.val[b]+='.'}
-  else{const max=t==='time'?2:t==='frac'||t==='ratio'||t==='u2'?4:t==='dec'?9:7;if(c.val[b].length>=max)return;if(c.val[b]==='0')c.val[b]='';c.val[b]+=k;
+  else{const max=t==='time'?2:t==='frac'||t==='ratio'||t==='u2'?4:t==='dec'?9:10;if(c.val[b].length>=max)return;if(c.val[b]==='0')c.val[b]='';c.val[b]+=k;
     if(t==='time'&&b===0&&(c.val[0].length===2||+c.val[0]>1))c.box=1}
   draw()}
 function pick(el){const v=el.dataset.v;judge(v)}
@@ -1889,7 +2500,7 @@ function submit(){const c=Q.cur,p=c.p,v=c.val;
     if(n===''&&d===''){if(w===''){shake();return}return judge(String(+w),String(+w))}
     if(n===''||d===''||+d===0||+n===0){shake();return}
     const W0=+(w||0),N=+n,D=+d,TN=W0*D+N,g=gcd(TN,D),cv=fs(TN,D),disp=(W0?W0+'と':'')+N+'/'+D;let over=null;
-    if(cv===p.ans&&g>1)over={k:p.redKind||'',m:`答えの大きさは合っていますが、約分できます（分子と分母を${g}でわれます）。`};
+    if(cv===p.ans&&g>1&&!p.noRed)over={k:p.redKind||'',m:`答えの大きさは合っていますが、約分できます（分子と分母を${g}でわれます）。`};
     else if(cv===p.ans&&W0&&N>=D)over={k:'',m:'帯分数の分数部分が1以上になっています。分数部分は1より小さくします。'};
     judge(cv,disp,over)}
   else if(p.type==='ratio'){if(v[0]===''||v[1]===''||+v[0]===0||+v[1]===0){shake();return}
