@@ -8,6 +8,7 @@
 
 ## 現在
 - 1年生（16単元）
+- 6年生（13単元）… 分数・小数・比・x の入力に対応（分数・比は約分した形で判定）
 
 ## ファイル
 | ファイル | 役割 |
@@ -15,4 +16,4 @@
 | index.html | アプリ本体 |
 | sw.js | オフライン用（index.html を更新したら `VERSION` を上げる） |
 | manifest.json・icon-*.png | ホーム画面のアイコン |
-| test.js | 自動テスト（`node test.js`） |
+| test.js | 自動テスト（`node test.js`、学年を指定するときは `node test.js 6`） |
