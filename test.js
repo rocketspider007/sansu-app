@@ -1,7 +1,7 @@
 // 自動テスト：index.html の <script id="core"> だけを取り出して、各単元を1000回ずつ動かす
 // 使い方: node test.js         （全学年）
 //         node test.js 6       （6年だけ）
-//         node test.js 2       （2年だけ。3年は 3、4年は 4）
+//         node test.js 2       （2年だけ。3年は 3、4年は 4、5年は 5）
 const fs=require('fs');
 const html=fs.readFileSync(__dirname+'/index.html','utf8');
 const core=html.split('<script id="core">')[1].split('</script>')[0];
