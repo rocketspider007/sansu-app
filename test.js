@@ -1,7 +1,7 @@
 // 自動テスト：index.html の <script id="core"> だけを取り出して、各単元を1000回ずつ動かす
 // 使い方: node test.js         （全学年）
 //         node test.js 6       （6年だけ）
-//         node test.js 2       （2年だけ。3年は 3）
+//         node test.js 2       （2年だけ。3年は 3、4年は 4）
 const fs=require('fs');
 const html=fs.readFileSync(__dirname+'/index.html','utf8');
 const core=html.split('<script id="core">')[1].split('</script>')[0];
@@ -50,6 +50,8 @@ for(const u of UNITS){if(ONLY&&u.grade!==ONLY)continue;const keys=new Set();let 
     for(const v in p.wrong){if(v===p.ans)err(u,'まちがい候補が正解と同じ',p);if(!okForm(p.type,v))err(u,'まちがい候補の形がおかしい '+v,p);
       if(u.kinds.indexOf(p.wrong[v].k)<0)err(u,'未登録のまちがいの種類 '+p.wrong[v].k,p);if(!p.wrong[v].m)err(u,'原因の説明がない',p)}
     if(p.redKind&&u.kinds.indexOf(p.redKind)<0)err(u,'未登録の種類（約分）'+p.redKind,p);
+    if(p.formKind&&u.kinds.indexOf(p.formKind)<0)err(u,'未登録の種類（帯分数・仮分数）'+p.formKind,p);
+    if(p.type==='int'&&p.ans.length>13)err(u,'整数の答えが13けたをこえる',p);
     if(!Array.isArray(p.hint)||p.hint.length!==4||p.hint.some(h=>!h))err(u,'ヒント（段2〜5）がそろっていない',p);
     if(!p.sol)err(u,'解き方がない',p);
     if(/undefined|NaN|Infinity|\[object/.test(p.q+p.sol+p.hint.join('')+JSON.stringify(p.wrong)+(p.fig||'')))err(u,'undefined/NaN が表示される',p);
@@ -57,7 +59,7 @@ for(const u of UNITS){if(ONLY&&u.grade!==ONLY)continue;const keys=new Set();let 
     if(p.ex){recomputed++;const a=evalEx(p.ex),b=ansQ(p);if(a.n!==b.n||a.d!==b.d)err(u,`正解ちがい（再計算=${a.n}/${a.d} 式=${p.ex}）`,p)}
   }
   // ねらうまちがいを指定したとき、その種類の候補が入っているか（約分のまちがいは redKind で判定）
-  const tgt={};for(const k of u.kinds){let hit=0;for(let i=0;i<300;i++){const p=u.gen(k);if(p.redKind===k||Object.values(p.wrong).some(w=>w.k===k))hit++}tgt[k]=hit;if(hit<270)err(u,`ねらい「${k}」の命中 ${hit}/300`)}
+  const tgt={};for(const k of u.kinds){let hit=0;for(let i=0;i<300;i++){const p=u.gen(k);if(p.redKind===k||p.formKind===k||Object.values(p.wrong).some(w=>w.k===k))hit++}tgt[k]=hit;if(hit<270)err(u,`ねらい「${k}」の命中 ${hit}/300`)}
   const tv=Object.values(tgt);
   console.log(`${u.id} ${u.name.padEnd(16,'　')} 種類の多さ=${keys.size} 再計算=${recomputed} ねらい=${tv.length>8?`最低${Math.min(...tv)}（${tv.length}種類）`:tv.join('/')}`);
   if(keys.size<15)err(u,'同じ問題ばかり（'+keys.size+'種類）');
