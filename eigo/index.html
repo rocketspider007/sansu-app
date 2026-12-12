@@ -825,7 +825,7 @@ const pickVoice=()=>{if(!hasTTS)return;const vs=speechSynthesis.getVoices();cons
  vW=us.find(v=>FEM.test(v.name))||en.find(v=>FEM.test(v.name))||voice;
  vM=us.find(v=>MAL.test(v.name)&&!FEM.test(v.name))||en.find(v=>MAL.test(v.name)&&!FEM.test(v.name))||voice};
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-const RATE={n:0.9};RATE.s=RATE.n*0.5;
+const RATE={n:0.9};RATE.s=0.1;
 const curRate=()=>RATE[S.speed]||RATE.n;
 const utter=(t,who,rate)=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';const v=who==='w'?vW:who==='m'?vM:voice;if(v)u.voice=v;u.rate=rate||curRate();
  if(vW===vM&&who)u.pitch=who==='w'?1.3:who==='m'?0.75:1;return u};
