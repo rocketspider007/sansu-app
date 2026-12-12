@@ -1,5 +1,5 @@
 // えいごロード500：オフラインでも動くためのしくみ（同じサイトの算数アプリの保存は消さない）
-const C='eigo-road-v3';
+const C='eigo-road-v4';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('eigo-road-')&&k!==C).map(k=>caches.delete(k)))));self.clients.claim()});

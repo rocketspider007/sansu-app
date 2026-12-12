@@ -136,7 +136,8 @@ select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
   <h2 style="font-size:24px">せってい（おうちの人むけ）</h2>
   <div class="card" style="display:grid;gap:12px">
     <label>よびかた（なまえ） <input id="sName" maxlength="12" placeholder="例：ゆうと"></label>
-    <label>よみあげの はやさ <select id="sRate"><option value="0.7">ゆっくり</option><option value="0.85">すこしゆっくり</option><option value="1">ふつう</option></select></label>
+    <label>さいしょに流れる よみあげの はやさ <select id="sRate"><option value="n">ふつう</option><option value="s">ゆっくり</option></select></label>
+    <p class="muted" style="margin:0">問題ごとに「ふつう」「ゆっくり」のボタンで、何回でもきき直せます。</p>
     <button class="btn sub" id="sTest">よみあげをためす</button>
     <p class="muted" id="ttsNote" style="margin:0"></p>
   </div>
@@ -176,6 +177,10 @@ select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .fb{margin-top:14px;border-radius:18px;padding:14px 16px;background:var(--soft)}
 .fb b.o{color:var(--ok)}.fb b.x{color:var(--coral)}
 .ex{display:block;margin-top:6px}
+.plays{display:flex;gap:14px;justify-content:center;margin-bottom:8px}
+.plays .play{width:auto;height:64px;border-radius:999px;padding:0 18px;display:inline-flex;gap:6px;font-weight:800;font-size:16px;margin:0}
+.plays .play svg{width:28px;height:28px}
+.plays .slow{background:var(--ok)}
 .pic svg{display:block;width:100%;max-width:440px;margin:0 auto 10px;border-radius:14px}
 .res{text-align:center}
 .res .big{font-size:54px}
@@ -804,10 +809,11 @@ const IV=[0,1,2,4,7,14,30];
 const SPK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18.5 6a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 
 const KEY='eigo-road-500';
-const fresh=()=>({v:1,step:1,words:{},done:{},days:{},mocks:[],name:'',rate:0.85});
+const fresh=()=>({v:1,step:1,words:{},done:{},days:{},mocks:[],name:'',speed:'n'});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||S.v!==1)S=fresh();
+if(!S.speed)S.speed=(+S.rate&&+S.rate<0.8)?'s':'n';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* よみあげ */
@@ -819,10 +825,14 @@ const pickVoice=()=>{if(!hasTTS)return;const vs=speechSynthesis.getVoices();cons
  vW=us.find(v=>FEM.test(v.name))||en.find(v=>FEM.test(v.name))||voice;
  vM=us.find(v=>MAL.test(v.name)&&!FEM.test(v.name))||en.find(v=>MAL.test(v.name)&&!FEM.test(v.name))||voice};
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-const utter=(t,who)=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';const v=who==='w'?vW:who==='m'?vM:voice;if(v)u.voice=v;u.rate=+S.rate||0.85;
+const RATE={n:0.95,s:0.7};
+const curRate=()=>RATE[S.speed]||RATE.n;
+const utter=(t,who,rate)=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';const v=who==='w'?vW:who==='m'?vM:voice;if(v)u.voice=v;u.rate=rate||curRate();
  if(vW===vM&&who)u.pitch=who==='w'?1.3:who==='m'?0.75:1;return u};
-const say=t=>{if(!hasTTS)return;try{speechSynthesis.cancel();speechSynthesis.speak(utter(t))}catch(e){}};
-const sayList=seq=>{if(!hasTTS)return;try{speechSynthesis.cancel();seq.forEach(x=>speechSynthesis.speak(utter(x.t,x.who)))}catch(e){}};
+let playId=0;
+const sayList=(seq,rate)=>{if(!hasTTS)return;try{speechSynthesis.cancel()}catch(e){}const id=++playId;let i=0;
+ const next=()=>{if(id!==playId||i>=seq.length)return;const x=seq[i++];try{const u=utter(x.t,x.who,rate);let done=0;const go=()=>{if(done)return;done=1;setTimeout(next,x.gap||250)};u.onend=go;u.onerror=go;speechSynthesis.speak(u)}catch(e){}};next()};
+const say=(t,rate)=>sayList([{t}],rate);
 
 /* しんちょく */
 const box=w=>(S.words[w.k]||{}).b||0;
@@ -897,80 +907,87 @@ const boxes=(x,base=172)=>`<g fill="#c8955b" stroke="#8a6234" stroke-width="2"><
 const svgw=s=>`<svg viewBox="0 0 320 200" role="img" aria-label="もんだいの絵">${s}</svg>`;
 
 /* ステップごとの 写真問題（cの1つめが正解）と 会話問題 */
+
+const em=(c,x,y,s=80)=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">${c}</text>`;
+const bgWater=()=>`<rect width="320" height="200" fill="#cfe8ff"/><rect y="90" width="320" height="110" fill="#4aa3e8"/><path d="M0 110q20-8 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0" stroke="#bfe3ff" stroke-width="3" fill="none"/>`;
+const bgLot=()=>`<rect width="320" height="200" fill="#cfe8ff"/><rect y="110" width="320" height="90" fill="#9aa1ad"/>${[40,110,180,250].map(x=>`<path d="M${x-36} 120v70" stroke="#fff" stroke-width="3"/>`).join('')}<path d="M284 120v70" stroke="#fff" stroke-width="3"/>`;
+const chalk=(x,y,w=120,h=70)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#2f6b4f" stroke="#8a5a33" stroke-width="5"/><text x="${x+w/2}" y="${y+h/2+6}" font-size="20" fill="#fff" text-anchor="middle" font-family="sans-serif">ABC</text>`;
+const PICS=[
+[
+ {f:()=>bgOut(1)+sun(270,40)+em('🚴',160,118,110),c:['Someone is riding a bike.','Someone is swimming.','Someone is sleeping.','Someone is driving a bus.'],ja:'だれかが自転車に乗っている。'},
+ {f:()=>bgOut()+rain()+em('☔',160,100,120),c:['It is raining.','It is sunny.','It is snowing.','A man is swimming.'],ja:'雨がふっている。'},
+ {f:()=>bgIn()+win(30,35,80,60)+em('🕒',225,62,64)+desk(160,120),c:['The clock is on the wall.','The clock is on the desk.','There is a cat on the desk.','The clock is under the chair.'],ja:'時計はかべにかかっている。'},
+ {f:()=>bgIn()+win(225,30,70,56)+em('🛌',150,118,130),c:['Someone is sleeping in bed.','Someone is eating breakfast.','Someone is reading a book.','Someone is running.'],ja:'だれかがベッドでねている。'},
+ {f:()=>bgIn()+counter(170,120)+em('🧑‍🍳',120,110,110)+em('🍳',230,88,56),c:['Someone is cooking.','Someone is washing a car.','Someone is playing tennis.','Someone is sleeping.'],ja:'だれかが料理をしている。'},
+ {f:()=>bgOut(1)+bus(20)+em('🧍',215,128,70)+em('🧍‍♀️',265,128,70),c:['A bus is on the street.','A train is at the station.','People are swimming.','A bike is on the bus.'],ja:'バスが通りにいる。'}],
+[
+ {f:()=>bgIn()+chalk(20,30)+em('🧑‍🏫',90,125,90)+em('🧒',210,135,60)+em('👧',272,135,60),c:['A teacher is teaching a class.','Students are swimming.','A teacher is driving a car.','The classroom is empty.'],ja:'先生が授業をしている。'},
+ {f:()=>bgIn()+win(30,30,70,56)+em('🧑‍💻',170,110,120),c:['Someone is using a computer.','Someone is fixing a bike.','Someone is drinking water.','Someone is standing outside.'],ja:'だれかがコンピューターを使っている。'},
+ {f:()=>bgWater()+em('🏊',160,118,120),c:['Someone is swimming.','Someone is riding a bike.','Someone is reading a book.','Someone is cooking dinner.'],ja:'だれかが泳いでいる。'},
+ {f:()=>bgOut()+sun(40,40)+em('✈️',170,70,90)+tree(70,.7)+tree(260,.8),c:['A plane is in the sky.','A plane is at the gate.','A boat is on the water.','A car is in the sky.'],ja:'飛行機が空を飛んでいる。'},
+ {f:()=>bgOut()+tree(40,.9)+em('🚶‍♀️',140,118,100)+em('🚶',220,118,100),c:['Two people are walking.','Two people are sitting on a bench.','Two people are swimming.','Two people are eating.'],ja:'2人が歩いている。'},
+ {f:()=>bgOut()+em('⛹️',160,112,120),c:['Someone is playing basketball.','Someone is playing the piano.','Someone is sleeping.','Someone is washing dishes.'],ja:'だれかがバスケットボールをしている。'}],
+[
+ {f:()=>bgIn()+em('💁',235,70,72)+counter(170,130)+em('🧍',95,112,100),c:['A customer is standing at the counter.','The store is closed.','A woman is driving a car.','The counter is outside.'],ja:'お客さんがカウンターのところに立っている。'},
+ {f:()=>bgIn()+win(25,30,70,56)+em('📦',130,140,64)+em('📦',192,140,64)+em('📦',161,84,64),c:['Some boxes are stacked on the floor.','The boxes are on a truck.','A man is opening a box.','The boxes are on the shelf.'],ja:'箱がゆかに積み重ねてある。'},
+ {f:()=>bgIn()+em('🧑‍⚕️',100,110,110)+em('🤒',225,118,90),c:['A doctor is talking with a patient.','A doctor is driving a bus.','A doctor is playing soccer.','A doctor is cooking dinner.'],ja:'お医者さんが患者さんと話している。'},
+ {f:()=>bgLot()+em('🚗',40,150,62)+em('🚗',110,150,62)+em('🚗',180,150,62)+em('🚗',250,150,62),c:['Cars are parked in a row.','A car is being washed.','The parking lot is empty.','A bus is leaving.'],ja:'車が1列にとめてある。'},
+ {f:()=>bgIn()+win(100,25,120,80)+`<rect x="90" y="150" width="140" height="7" fill="#9b6b43"/>`+em('🪴',120,124,52)+em('🪴',160,124,52)+em('🪴',200,124,52),c:['There are plants by the window.','The window is broken.','Someone is watering the plants.','The plants are on the street.'],ja:'まどのそばに植物がある。'},
+ {f:()=>bgIn()+em('🧑',90,78,60)+em('👩',160,78,60)+em('🧔',230,78,60)+desk(40,240,180)+em('☕',125,104,26)+em('☕',195,104,26),c:['People are sitting at a table.','People are standing in line.','A man is giving a speech outside.','The table is empty.'],ja:'人々がテーブルについている。'}],
+[
+ {f:()=>bgIn()+win(30,30,70,56)+desk(130,130)+em('💻',195,88,56)+chair(170,-1),c:['A laptop is on the desk.','Someone is typing on a laptop.','A man is sitting in the chair.','The desk is being moved.'],ja:'ノートパソコンがつくえの上にある。'},
+ {f:()=>bgIn()+ladder(160)+em('🧑‍🔧',160,58,70),c:['A worker is standing on a ladder.','A worker is climbing a tree.','A worker is painting a car.','A ladder is lying on the ground.'],ja:'作業員がはしごの上に立っている。'},
+ {f:()=>bgIn()+em('🚶‍♀️',115,112,110)+em('🛒',215,128,90),c:['A woman is pushing a cart.','A woman is opening a door.','A woman is paying at the counter.','The cart is full of water.'],ja:'女の人がカートをおしている。'},
+ {f:()=>bgOut()+tree(120,1.1)+bench(140,100),c:['A bench is under a tree.','People are sitting on the bench.','A tree is being cut down.','The bench is being painted.'],ja:'木の下にベンチがある。'},
+ {f:()=>bgIn()+em('🧑‍💼',75,112,100)+em('🤝',160,100,70)+em('👩‍💼',245,112,100),c:['Two people are shaking hands.','Two people are sitting down.','One person is holding a cup.','They are swimming together.'],ja:'2人があく手している。'},
+ {f:()=>bgOut()+`<rect x="0" y="50" width="320" height="110" fill="#d9a77e"/>`+em('🚲',70,135,70)+em('🚲',160,135,70)+em('🚲',250,135,70),c:['Some bicycles are parked.','Someone is riding a bicycle.','The bicycles are being repaired.','There are no bicycles.'],ja:'自転車がとめてある。'}],
+[
+ {f:()=>bgIn()+board(185,35)+em('🧑‍🏫',125,110,100)+em('🧑',35,160,48)+em('👧',80,160,48),c:['Someone is giving a presentation.','Everyone is leaving the room.','The board is being cleaned.','Someone is sleeping at a desk.'],ja:'だれかが発表をしている。'},
+ {f:()=>bgOut(1)+em('🚚',150,128,140),c:['A truck is parked on the street.','A truck is on a boat.','A man is riding a horse.','The street is crowded with people.'],ja:'トラックが道にとまっている。'},
+ {f:()=>bgIn()+[60,120,180,240].map(x=>em('🪑',x+10,95,48)).join('')+[60,120,180,240].map(x=>em('🪑',x+10,150,48)).join(''),c:['Chairs have been arranged in rows.','People are sitting in the chairs.','The chairs are stacked in a corner.','A man is moving a chair.'],ja:'いすが何列かにならべてある。'},
+ {f:()=>bgOut()+`<rect y="140" width="320" height="60" fill="#8a6a3f"/>`+em('🌽',200,140,52)+em('🌽',250,140,52)+em('🌽',300,140,52)+em('🧑‍🌾',95,112,110),c:['A farmer is working in a field.','A farmer is swimming in a pool.','A farmer is driving a bus.','A farmer is sleeping in bed.'],ja:'農家の人が畑で働いている。'},
+ {f:()=>bgIn()+desk(150,150)+em('🧑‍💼',115,105,110)+em('📄',215,82,50),c:['A man is looking at a document.','A man is printing a document.','A man is talking on the phone.','A man is leaving the office.'],ja:'男の人が書類を見ている。'},
+ {f:()=>`<rect width="320" height="200" fill="#dfe6f2"/>`+train(0)+`<rect y="150" width="320" height="50" fill="#b8c0cf"/><path d="M0 152h320" stroke="#f5b700" stroke-width="4"/>`+em('🧍‍♀️',80,150,70)+em('🧍',160,150,70)+em('🧍‍♂️',240,150,70),c:['Passengers are waiting on the platform.','The train is crossing a bridge.','Passengers are getting off a bus.','The platform is empty.'],ja:'乗客がホームで待っている。'}]
+];
 const EXTRA=[
-{P:[
- {f:()=>bgOut()+tree(60)+bench(140,90)+person({x:175,pose:'sit',base:170,arm:'hold',item:'book',c:'#2f9e6e'}),c:['A man is reading a book.','A man is riding a bike.','A man is eating lunch.','A man is closing a door.'],ja:'男の人が本を読んでいる。'},
- {f:()=>bgOut()+rain()+person({x:160,pose:'walk',arm:'up',item:'umbrella',c:'#e8453a',hair:'#5a3a1a'}),c:['A woman is holding an umbrella.','A woman is swimming.','The sun is shining.','A woman is sitting on a chair.'],ja:'女の人がかさを持っている。'},
- {f:()=>bgOut(1)+sun(270,40)+bike(160,180)+person({x:158,pose:'sit',base:176,arm:'fwd',c:'#2563d6'}),c:['A boy is riding a bike.','A boy is reading a book.','A boy is sleeping.','A boy is driving a bus.'],ja:'男の子が自転車に乗っている。'},
- {f:()=>bgIn()+win(40,40,80,60)+clock(220,60)+desk(170,110),c:['The clock is on the wall.','The clock is on the desk.','There is a cat on the desk.','The clock is under the chair.'],ja:'時計はかべにかかっている。'},
- {f:()=>bgIn()+win(210,30,80,60)+desk(80,120)+chair(120,1)+person({x:120,pose:'sit',arm:'phone',item:'cup',c:'#8a5cf6',hair:'#5a3a1a'}),c:['A woman is drinking something.','A woman is writing a letter.','A woman is standing at the door.','A woman is washing a car.'],ja:'女の人が何かを飲んでいる。'},
- {f:()=>bgOut(1)+tree(290,.8)+bus(30)+person({x:210,dir:-1,c:'#e8453a',base:166})+person({x:240,dir:-1,c:'#2f9e6e',base:166}),c:['A bus is on the street.','A train is at the station.','People are swimming.','A bike is on the bus.'],ja:'バスが通りにいる。'}],
-T:[
+{T:[
  {L:[['w',"Hi, Ken. Where are you going?"],['m',"I'm going to the library."],['w',"Can I come with you?"],['m',"Sure!"]],q:'ケンはどこへ行く？',c:['図書館','駅','病院','公園'],pt:'「library（図書館）」と言っているよ。'},
  {L:[['m',"What do you want for lunch?"],['w',"I want a sandwich."],['m',"OK. I'll have pizza."]],q:'女の人はお昼に何を食べたい？',c:['サンドイッチ','ピザ','ラーメン','サラダ'],pt:'ピザは男の人。女の人は「sandwich」。'},
  {L:[['w',"Is it raining outside?"],['m',"Yes, it is. Take your umbrella."],['w',"Thank you."]],q:'外の天気は？',c:['雨','晴れ','雪','くもり'],pt:'「Is it raining?」「Yes」なので雨。'},
  {L:[['m',"Excuse me. How much is this cap?"],['w',"It's ten dollars."],['m',"OK. I'll take it."]],q:'ぼうしはいくら？',c:['10ドル','2ドル','20ドル','100ドル'],pt:'「ten dollars」＝10ドル。'}]},
-{P:[
- {f:()=>bgIn()+person({x:150,pose:'walk',arm:'hold',item:'box',other:'hold',c:'#2563d6'}),c:['A man is carrying a box.','A man is opening a window.','A man is buying shoes.','A man is sitting in a car.'],ja:'男の人が箱を運んでいる。'},
- {f:()=>bgIn()+desk(110,130)+laptop(200,108)+chair(150,1)+person({x:150,pose:'sit',arm:'phone',item:'phone',c:'#e8453a',hair:'#5a3a1a'}),c:['A woman is talking on the phone.','A woman is playing tennis.','A woman is cooking dinner.','A woman is sleeping at her desk.'],ja:'女の人が電話で話している。'},
- {f:()=>bgIn()+shelf(166)+person({x:146,arm:'up',item:'book',c:'#2f9e6e'}),c:['A man is taking a book from the shelf.','A man is cleaning the floor.','The shelf is empty.','A man is writing on the board.'],ja:'男の人がたなから本を取っている。'},
- {f:()=>bgOut()+tree(40,.9)+person({x:140,pose:'walk',arm:'down',item:'bag',c:'#8a5cf6',hair:'#5a3a1a'})+person({x:190,pose:'walk',arm:'down',item:'bag',c:'#2563d6'}),c:['Two people are walking.','Two people are sitting on a bench.','Two people are swimming.','Two people are eating.'],ja:'2人が歩いている。'},
- {f:()=>bgOut()+sun(40,40)+plane(170,60)+tree(80,.7)+tree(250,.8),c:['A plane is in the sky.','A plane is at the gate.','A boat is on the water.','A car is in the sky.'],ja:'飛行機が空を飛んでいる。'},
- {f:()=>bgIn()+desk(110,140)+laptop(190,108)+chair(160,-1)+person({x:160,dir:1,pose:'sit',arm:'fwd',c:'#2563d6'}),c:['A man is using a computer.','A man is fixing a bike.','A man is drinking water.','A man is standing outside.'],ja:'男の人がコンピューターを使っている。'}],
-T:[
+{T:[
  {L:[['w',"What time does the train leave?"],['m',"At three fifteen."],['w',"Oh, we have only ten minutes. Let's hurry."]],q:'電車は何時に出る？',c:['3時15分','3時50分','10時','2時15分'],pt:'「three fifteen」＝3時15分。fifteen(15)とfifty(50)の聞き分けに注意。'},
  {L:[['m',"Can I borrow your dictionary?"],['w',"Sorry, I left it at home."],['m',"That's OK. I'll ask Yuki."]],q:'男の人はこのあとだれに聞く？',c:['ユキ','先生','お母さん','店の人'],pt:'さいごに「I\'ll ask Yuki.」と言っているよ。'},
  {L:[['w',"How was your trip to Kyoto?"],['m',"It was great. I visited many temples."],['w',"Did you take pictures?"],['m',"Yes, a lot!"]],q:'男の人は京都で何をした？',c:['お寺をたくさん見た','海で泳いだ','買い物だけした','友だちの家にとまった'],pt:'「visited many temples（お寺をたくさんたずねた）」。'},
  {L:[['m',"Our club practice is canceled today."],['w',"Why?"],['m',"The coach is sick."],['w',"Oh, that's too bad."]],q:'練習が中止になった理由は？',c:['コーチが病気だから','雨がふっているから','体育館がしまっているから','テストがあるから'],pt:'「The coach is sick.」＝コーチが病気。'}]},
-{P:[
- {f:()=>bgIn()+person({x:215,dir:-1,c:'#2f9e6e',arm:'fwd',item:'paper'})+counter(150,130)+person({x:110,arm:'fwd',c:'#e8453a',hair:'#5a3a1a'}),c:['A customer is standing at the counter.','The store is closed.','A woman is driving a car.','The counter is outside.'],ja:'お客さんがカウンターのところに立っている。'},
- {f:()=>bgIn()+win(30,30,70,56)+boxes(140),c:['Some boxes are stacked on the floor.','The boxes are on a truck.','A man is opening a box.','The boxes are on the shelf.'],ja:'箱がゆかに積み重ねてある。'},
- {f:()=>bgIn()+stairs(110)+person({x:196,base:106,pose:'walk',c:'#8a5cf6',hair:'#5a3a1a',arm:'down',item:'bag'}),c:['A woman is walking up the stairs.','A woman is taking the elevator.','A woman is sitting on the stairs.','A woman is getting into a car.'],ja:'女の人が階段を上っている。'},
- {f:()=>bgIn()+desk(70,180,172,'#7a5638')+chair(100,1)+chair(220,-1)+person({x:100,pose:'sit',arm:'fwd',item:'paper',c:'#2563d6'})+person({x:220,dir:-1,pose:'sit',arm:'fwd',item:'cup',c:'#e8453a',hair:'#5a3a1a'}),c:['People are sitting at a table.','People are standing in line.','A man is giving a speech outside.','The table is empty.'],ja:'人々がテーブルについている。'},
- {f:()=>bgOut(1)+car(10,'#e8453a')+car(90,'#2563d6')+car(170,'#2f9e6e')+car(250,'#f5b700'),c:['Cars are parked in a row.','A car is being washed.','The parking lot is empty.','A bus is leaving.'],ja:'車が1列にとめてある。'},
- {f:()=>bgIn()+win(110,30,110,80)+plant(130,150)+plant(165,150)+plant(200,150)+`<rect x="100" y="148" width="130" height="6" fill="#9b6b43"/>`,c:['There are plants by the window.','The window is broken.','Someone is watering the plants.','The plants are outside on the street.'],ja:'まどのそばに植物がある。'}],
-T:[
+{T:[
  {L:[['w',"Hello. I'd like to reserve a table for four."],['m',"Sure. What time?"],['w',"Seven o'clock, please."],['m',"OK. See you then."]],q:'女の人は何人分の席を予約した？',c:['4人','2人','7人','10人'],pt:'「a table for four」＝4人分の席。7はじこく。'},
  {L:[['m',"The printer isn't working."],['w',"Did you check the paper?"],['m',"Yes, there's paper."],['w',"Then let's call the repair service."]],q:'2人はこのあと何をする？',c:['修理の人に電話する','新しい紙を買う','プリンターをすてる','家に帰る'],pt:'「call the repair service（修理に電話しよう）」。'},
  {L:[['w',"Did you receive my email?"],['m',"No, I didn't."],['w',"I'll send it again."],['m',"Thanks."]],q:'女の人はこのあと何をする？',c:['メールをもう一度送る','電話をかける','手紙を書く','会いに行く'],pt:'「I\'ll send it again.」＝もう一度送るね。'},
  {L:[['m',"Where is the meeting today?"],['w',"It's in Room 5 on the third floor."],['m',"Is it at two?"],['w',"No, at three."]],q:'会議は何時から？',c:['3時','2時','5時','1時'],pt:'2時？ときかれて「No, at three.」。5は部屋の番号。'}]},
-{P:[
- {f:()=>bgIn()+win(30,30,70,56)+desk(130,130)+laptop(195,108)+chair(170,-1),c:['A laptop is on the desk.','Someone is typing on a laptop.','A man is sitting in the chair.','The desk is being moved.'],ja:'ノートパソコンがつくえの上にある。'},
- {f:()=>bgIn()+ladder(160)+person({x:160,base:106,arm:'up',c:'#f5b700',hair:'#3a2a1a'}),c:['A man is standing on a ladder.','A man is climbing a tree.','A man is painting a car.','A ladder is lying on the ground.'],ja:'男の人がはしごの上に立っている。'},
- {f:()=>bgIn()+cart(150)+person({x:130,pose:'walk',arm:'fwd',c:'#e8453a',hair:'#5a3a1a'}),c:['A woman is pushing a cart.','A woman is pulling a door.','A woman is paying at the counter.','The cart is full of water.'],ja:'女の人がカートをおしている。'},
- {f:()=>bgOut()+tree(120,1.1)+bench(140,100),c:['A bench is under a tree.','People are sitting on the bench.','A tree is being cut down.','The bench is being painted.'],ja:'木の下にベンチがある。'},
- {f:()=>bgIn()+person({x:130,arm:'shake',c:'#2563d6'})+person({x:174,dir:-1,arm:'shake',c:'#e8453a',hair:'#5a3a1a'}),c:['Two people are shaking hands.','Two people are sitting down.','One person is holding a cup.','They are swimming together.'],ja:'2人があく手している。'},
- {f:()=>bgOut()+`<rect x="0" y="60" width="320" height="100" fill="#d9a77e"/>`+bike(70)+bike(160)+bike(250),c:['Some bicycles are parked.','Someone is riding a bicycle.','The bicycles are being repaired.','There are no bicycles.'],ja:'自転車がとめてある。'}],
-T:[
+{T:[
  {L:[['w',"Hi. I bought this lamp yesterday, but it doesn't work."],['m',"I'm sorry. Would you like a refund or a new one?"],['w',"A new one, please."]],q:'What does the woman want?',qja:'女の人は何がほしい？',c:['A new lamp','A refund','A different color','A discount'],pt:'返金（refund）か新しいものか聞かれて「A new one」。'},
  {L:[['m',"Hello, this is Tom from ABC Office Supplies. Your order will arrive late."],['w',"Oh. When will it arrive?"],['m',"On Thursday."],['w',"OK. Thank you for calling."]],q:'When will the order arrive?',qja:'注文の品はいつとどく？',c:['On Thursday','Today','On Monday','Next month'],pt:'「On Thursday（木曜日）」。'},
  {L:[['w',"The train is delayed because of the snow."],['m',"Really? Then I'll be late for the meeting."],['w',"You should call your manager."]],q:'What does the woman suggest?',qja:'女の人は何をすすめている？',c:['Calling the manager','Taking a taxi','Canceling the meeting','Waiting at home'],pt:'「You should call your manager.」＝上司に電話したら？'},
  {L:[['m',"Are you coming to the training session tomorrow?"],['w',"I can't. I have an interview with a job applicant."],['m',"OK. I'll give you the handout later."]],q:"Why can't the woman go to the session?",qja:'女の人はなぜ研修に行けない？',c:['She has an interview.','She is sick.','She is on vacation.','She has a flight.'],pt:'「I have an interview」＝面接がある。'}]},
-{P:[
- {f:()=>bgIn()+board(180,40)+person({x:160,arm:'point',c:'#8a5cf6',hair:'#5a3a1a'})+chair(60,-1)+person({x:60,pose:'sit',dir:1,c:'#2563d6'})+chair(105,-1)+person({x:105,pose:'sit',dir:1,c:'#2f9e6e'}),c:['A woman is giving a presentation.','Everyone is leaving the room.','The board is being cleaned.','A woman is sitting at a desk.'],ja:'女の人が発表をしている。'},
- {f:()=>bgOut(1)+truck(20)+person({x:240,dir:-1,pose:'walk',arm:'hold',other:'hold',item:'box',c:'#f5b700'}),c:['Boxes are being loaded onto a truck.','The truck is parked in a garage.','A man is driving the truck.','The boxes are being opened.'],ja:'箱がトラックに積みこまれている。'},
- {f:()=>bgIn()+[60,120,180,240].map(x=>chair(x,1)).join('')+[90,150,210,270].map(x=>chair(x,1,196)).join('').replace(/<g fill="#7a5638">/g,'<g fill="#7a5638" opacity=".75">'),c:['Chairs have been arranged in rows.','People are sitting in the chairs.','The chairs are stacked in a corner.','A man is moving a chair.'],ja:'いすが何列かにならべてある。'},
- {f:()=>bgOut()+plant(200,170,1.2)+plant(240,170,1.2)+person({x:150,arm:'water',item:'can',c:'#2f9e6e',hair:'#5a3a1a'}),c:['A woman is watering some plants.','A woman is planting a tree.','Some plants are being sold.','A woman is cutting flowers.'],ja:'女の人が植物に水をやっている。'},
- {f:()=>bgIn()+desk(90,150)+chair(150,1)+person({x:150,pose:'sit',arm:'hold',item:'paper',c:'#2563d6'}),c:['A man is looking at a document.','A man is printing a document.','A man is talking on the phone.','A man is leaving the office.'],ja:'男の人が書類を見ている。'},
- {f:()=>`<rect width="320" height="200" fill="#dfe6f2"/>`+train(0)+`<rect y="150" width="320" height="50" fill="#b8c0cf"/><path d="M0 152h320" stroke="#f5b700" stroke-width="4"/>`+person({x:80,c:'#e8453a',hair:'#5a3a1a',item:'bag'})+person({x:150,c:'#2563d6',arm:'phone',item:'phone'})+person({x:230,c:'#2f9e6e'}),c:['Passengers are waiting on the platform.','The train is crossing a bridge.','Passengers are getting off a bus.','The platform is empty.'],ja:'乗客がホームで待っている。'}],
-T:[
+{T:[
  {L:[['w',"Did you finish the proposal for the client?"],['m',"Almost. I just need to add the budget."],['w',"The deadline is Friday, right?"],['m',"Yes. I'll send you the draft tomorrow."]],q:'What will the man send tomorrow?',qja:'男の人は明日何を送る？',c:['A draft','A contract','An invoice','A survey'],pt:'「I\'ll send you the draft tomorrow.」＝下書きを送る。'},
  {L:[['m',"The lobby will be closed next week for renovation."],['w',"Then where should visitors go?"],['m',"They should use the side entrance."]],q:'Why will the lobby be closed?',qja:'ロビーはなぜ閉まる？',c:['For renovation','For a party','Because of snow','For an event'],pt:'「for renovation」＝改装のため。'},
  {L:[['w',"I'd like to register for the conference."],['m',"Sure. Registration is fifty dollars, and lunch is included."],['w',"Great. Can I pay by credit card?"],['m',"Yes, of course."]],q:'What is included in the registration fee?',qja:'登録料にふくまれているものは？',c:['Lunch','A hotel room','A taxi','A T-shirt'],pt:'「lunch is included」＝昼食つき。'},
  {L:[['m',"Ms. Kato will retire at the end of this month."],['w',"Really? Let's have a farewell party for her."],['m',"Good idea. I'll reserve a restaurant."]],q:'What will the man do?',qja:'男の人は何をする？',c:['Reserve a restaurant','Write a report','Call Ms. Kato','Buy a gift'],pt:'「I\'ll reserve a restaurant.」＝レストランを予約する。'}]}
 ];
 EXTRA.forEach((e,i)=>{const n=i+1,s=STEPS[i];
- s.pics=e.P.map((p,j)=>({...p,s:n,k:'p'+n+'-'+j}));
+ s.pics=PICS[i].map((p,j)=>({...p,s:n,k:'p'+n+'-'+j}));
  s.talks=e.T.map((t,j)=>({...t,s:n,k:'t'+n+'-'+j}));
 });
 const qPic=p=>{const c=shuffle(p.c),LB='ABCD';
  return{tag:'しゃしん（Part1）',prompt:`<div class="pic">${svgw(p.f())}</div><p class="muted">4つの英文をきいて、絵に合うものをえらぼう</p><button class="btn sub" id="qReveal">文字を見る</button>`,
- seq:c.map((t,i)=>({t:LB[i]+'. '+t,who:'n'})),auto:1,choices:c,labels:[...LB],ans:c.indexOf(p.c[0]),en:1,
+ seq:c.flatMap((t,i)=>[{t:LB[i],gap:700},{t,gap:1500}]),auto:1,choices:c,labels:[...LB],ans:c.indexOf(p.c[0]),en:1,
  explain:c.map((t,i)=>`<span class="ex en">${t===p.c[0]?'<b>○ ':'× '}${LB[i]}. ${esc(t)}${t===p.c[0]?'</b>':''}</span>`).join('')+`<span class="ex">こたえの いみ：${esc(p.ja)}</span>`,
  mark:ok=>{S.done[p.k]=ok?1:0},re:()=>qPic(p),s:p.s}};
 const qTalk=t=>{const c=shuffle(t.c);
  return{tag:'かいわ（Part3）',prompt:`<p class="muted">2人の会話をきいて、しつもんに答えよう</p><p class="jbig ${t.qja?'en':''}" style="font-size:22px">${esc(t.q)}</p>${t.qja?`<p class="muted">（${esc(t.qja)}）</p>`:''}`,
- seq:t.L.map(([w,x])=>({t:x,who:w})),auto:1,choices:c,ans:c.indexOf(t.c[0]),en:!!t.qja,
+ seq:t.L.map(([w,x])=>({t:x,who:w,gap:700})),auto:1,choices:c,ans:c.indexOf(t.c[0]),en:!!t.qja,
  explain:t.L.map(([w,x])=>`<span class="ex en">${w==='w'?'女':'男'}：${esc(x)}</span>`).join('')+`<span class="ex"><b>ポイント</b>：${esc(t.pt)}</span>`,
  mark:ok=>{S.done[t.k]=ok?1:0},re:()=>qTalk(t),s:t.s}};
 
@@ -1017,6 +1034,7 @@ function buildLesson(){
 }
 
 let R=null;
+const seqOf=q=>q.card?[{t:q.w.en}]:q.seq||[{t:q.say}];
 function run(title,list,kind){R={title,list,i:0,ok:0,tot:0,kind,per:{}};show('quiz');renderQ()}
 function renderQ(){
  const q=R.list[R.i],el=$('#quiz');
@@ -1025,11 +1043,11 @@ function renderQ(){
  const top=`<div class="qtop"><button class="quit" id="qQuit">やめる</button><div class="bar"><i style="width:${pct}%"></i></div><span class="muted">${R.i+1}/${R.list.length}</span></div>`;
  if(q.card){
   const w=q.w;if(!S.words[w.k]){S.words[w.k]={b:0,d:today()};save()}
-  el.innerHTML=top+`<span class="tag">あたらしい単語</span><div class="qbox"><button class="play" data-say="${esc(w.en)}" aria-label="きく">${SPK}</button><div class="big">${esc(w.en)}</div><div class="jbig" style="margin:6px 0 14px">${esc(w.ja)}</div><div class="sent" style="font-size:18px">${esc(w.ex)}</div><div class="muted">${esc(w.exja)}</div><button class="btn sub" data-say="${esc(w.ex)}" style="margin-top:10px">例文をきく</button></div><button class="btn big" id="qNext" style="margin-top:14px">おぼえた！つぎへ</button>`;
+  el.innerHTML=top+`<span class="tag">あたらしい単語</span><div class="qbox">${`<div class="plays"><button class="play" data-rate="n" aria-label="ふつうの速さできく">${SPK}<span>ふつう</span></button><button class="play slow" data-rate="s" aria-label="ゆっくりきく">${SPK}<span>ゆっくり</span></button></div>`}<div class="big">${esc(w.en)}</div><div class="jbig" style="margin:6px 0 14px">${esc(w.ja)}</div><div class="sent" style="font-size:18px">${esc(w.ex)}</div><div class="muted">${esc(w.exja)}</div><button class="btn sub" data-say="${esc(w.ex)}" style="margin-top:10px">例文をきく</button></div><button class="btn big" id="qNext" style="margin-top:14px">おぼえた！つぎへ</button>`;
   say(w.en);
  }else{
-  el.innerHTML=top+`<span class="tag">${q.tag}${q.retry?' ・ もう一回':''}</span><div class="qbox">${q.seq?`<button class="play" data-seq="1" aria-label="もう一回きく">${SPK}</button>`:q.say?`<button class="play" data-say="${esc(q.say)}" aria-label="もう一回きく">${SPK}</button>`:''}${q.prompt}</div><div class="ch">${q.choices.map((c,i)=>`<button data-i="${i}" class="${q.en?'en':''}">${q.labels?`<b>${q.labels[i]}</b>`:esc(c)}</button>`).join('')}</div><div id="qFb"></div>`;
-  if(q.auto){if(q.seq)sayList(q.seq);else say(q.say)}
+  el.innerHTML=top+`<span class="tag">${q.tag}${q.retry?' ・ もう一回':''}</span><div class="qbox">${q.seq||q.say?`<div class="plays"><button class="play" data-rate="n" aria-label="ふつうの速さできく">${SPK}<span>ふつう</span></button><button class="play slow" data-rate="s" aria-label="ゆっくりきく">${SPK}<span>ゆっくり</span></button></div>`:''}${q.prompt}</div><div class="ch">${q.choices.map((c,i)=>`<button data-i="${i}" class="${q.en?'en':''}">${q.labels?`<b>${q.labels[i]}</b>`:esc(c)}</button>`).join('')}</div><div id="qFb"></div>`;
+  if(q.auto)sayList(seqOf(q))
   const rv=$('#qReveal');if(rv)rv.onclick=()=>{el.querySelectorAll('.ch button').forEach((b,i)=>b.innerHTML=`<b>${q.labels[i]}.</b> ${esc(q.choices[i])}`);rv.remove()};
   el.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
  }
@@ -1102,18 +1120,18 @@ $('#goLesson').onclick=()=>run('きょうのレッスン',buildLesson(),'lesson'
 
 /* せってい */
 function renderSet(){
- $('#sName').value=S.name||'';$('#sRate').value=String(S.rate);
+ $('#sName').value=S.name||'';$('#sRate').value=S.speed||'n';
  $('#ttsNote').textContent=hasTTS?'英語の声：'+(voice?voice.name:'さがしています（ためすボタンをおしてね）'):'この端末では よみあげが使えません。べつのブラウザ（Safari・Chrome）でひらいてください。';
  $('#bMsg').textContent='';$('#reset').dataset.c='';$('#reset').textContent='きろくをぜんぶけす';
 }
 $('#sName').oninput=e=>{S.name=e.target.value.trim();save()};
-$('#sRate').onchange=e=>{S.rate=+e.target.value;save()};
+$('#sRate').onchange=e=>{S.speed=e.target.value;save()};
 $('#sTest').onclick=()=>{pickVoice();say('Hello! Let\'s study English together.');renderSet()};
 $('#bCopy').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);$('#bMsg').textContent='コピーしました。メモ帳などにはりつけて残してください。'}catch(e){$('#bIn').value=code;$('#bIn').select();$('#bMsg').textContent='自動コピーができなかったので、上のらんのコードを長おししてコピーしてください。'}};
 $('#bLoad').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bIn').value.trim()))));if(o.v!==1)throw 0;S={...fresh(),...o};save();$('#bMsg').textContent='もどしました！';renderHeader()}catch(e){$('#bMsg').textContent='コードが正しくないようです。'}};
 $('#reset').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){S=fresh();save();b.dataset.c='';b.textContent='けしました';renderHeader();return}b.dataset.c='1';b.textContent='本当にけす？もう一度おすと けします'};
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say);const q=e.target.closest('[data-seq]');if(q&&R&&R.list[R.i]&&R.list[R.i].seq)sayList(R.list[R.i].seq)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say);const p=e.target.closest('[data-rate]');if(p&&R&&R.list[R.i])sayList(seqOf(R.list[R.i]),RATE[p.dataset.rate])});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(R&&!$('#quiz').hidden)save();R=null;show(b.dataset.v)});
 renderHome();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
