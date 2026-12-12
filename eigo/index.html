@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>えいごロード500</title>
+<meta name="claude:search" content="小学生がTOEIC500点を目指して1日10分ずつ英語を進める学習アプリ。5つのステップの道を順に進み、単語・リスニング・文法・ミニ模試で練習する。黄色と青の明るい画面で、音声読み上げ・忘れたころに出る復習・連続日数の記録がある。英単語アプリ、TOEIC入門ドリルに近い。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="えいごロード">
+<meta name="theme-color" content="#ffc928">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ffc928'/%3E%3Ctext x='50' y='66' font-size='44' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%231d4fb8'%3E500%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf4,#0f1729);--ink:light-dark(#14203a,#f4f1e6);--card:light-dark(#fff,#1a2542);--sun:light-dark(#ffc928,#e0a800);--sky:light-dark(#2563d6,#7aa7ff);--coral:light-dark(#e8453a,#ff7a70);--ok:light-dark(#138a51,#4fd08c);--mute:light-dark(#5b6680,#a9b2c8);--line:light-dark(#e7e2cf,#2c3a5e);--soft:light-dark(#fff3c4,#2a3150)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{line-height:1.15;margin:0}
+.en{font-family:Fredoka,"M PLUS Rounded 1c",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px}
+.btn{background:var(--sky);color:#fff;font-weight:800;padding:12px 18px}
+.btn.big{width:100%;font-size:20px;min-height:60px}
+.btn.sub{background:var(--soft);color:var(--ink)}
+.muted{color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sun);color:#14203a;padding:18px 0 22px}
+header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:32px;font-weight:800;flex:1}
+header h1 b{font-family:Fredoka,sans-serif;color:#1d4fb8}
+.pills{display:flex;gap:8px}
+.pill{background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+</style>
+<header><div class="wrap">
+  <h1>えいごロード<b>500</b></h1>
+  <div class="pills"><span class="pill" id="pStreak">れんぞく 0日</span><span class="pill" id="pScore">めやす —</span></div>
+</div></header>
+
+<main class="wrap">
+
+<style>
+#home{display:grid;gap:16px;margin-top:18px}
+.today h2{font-size:24px;margin-bottom:6px}
+.today p{margin:0 0 14px}
+.road{position:relative;display:grid;gap:12px}
+.st{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;position:relative}
+.st::before{content:"";position:absolute;left:26px;top:-14px;height:16px;width:4px;background:var(--line)}
+.st:first-child::before{display:none}
+.node{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:700 22px Fredoka,sans-serif;background:var(--line);color:var(--mute)}
+.st.open .node{background:var(--sky);color:#fff}
+.st.now .node{background:var(--coral);color:#fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--coral) 25%,transparent)}
+.st.goal .node{background:var(--sun);color:#14203a}
+.sbox{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px}
+.st.now .sbox{border-color:var(--coral)}
+.sbox h3{font-size:17px}
+.sbox .muted{font-size:13px}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.days span{width:30px;height:30px;border-radius:9px;background:var(--line);display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.days span.on{background:var(--ok);color:#fff}
+.tip{background:var(--soft);border:0}
+</style>
+<section id="home">
+  <div class="card today">
+    <h2 id="hTitle">きょうのレッスン</h2>
+    <p id="hMsg" class="muted"></p>
+    <button class="btn big" id="goLesson">きょうのレッスンをはじめる（やく10分）</button>
+  </div>
+  <div class="card tip" id="firstTip" hidden>
+    <h3>まずはミニもしで、スタート地点をきめよう</h3>
+    <p style="margin:6px 0 12px">Duolingoで セクション3・ユニット23 まで進んでいるなら、ステップ1〜2あたりがちょうどいいはず。15問のミニもしで、どこから始めるかアプリがきめてくれるよ。</p>
+    <button class="btn" id="goMock1">ミニもしをうける</button>
+  </div>
+  <div>
+    <h2 style="font-size:22px;margin:6px 0 12px">500点までの道</h2>
+    <div class="road" id="road"></div>
+  </div>
+  <div class="card">
+    <h3>さいきん14日</h3>
+    <div class="days" id="days"></div>
+  </div>
+</section>
+
+<style>
+#prac,#mock,#set{margin-top:18px;display:grid;gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mode{background:var(--card);border:2px solid var(--line);padding:16px;text-align:left;border-radius:18px}
+.mode b{display:block;font-size:18px}
+.mode span{font-size:13px;color:var(--mute)}
+select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;width:100%}
+.wl{display:grid;gap:8px}
+.wrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 10px}
+.wrow b{font:700 18px Fredoka,sans-serif}
+.spk{background:var(--soft);width:44px;display:grid;place-items:center;padding:0}
+.spk svg{width:22px;height:22px}
+.stars{color:var(--sun);font-size:14px;letter-spacing:1px;white-space:nowrap}
+</style>
+<section id="prac" hidden>
+  <h2 style="font-size:24px">れんしゅう</h2>
+  <label>ステップをえらぶ <select id="pStep"></select></label>
+  <div class="grid2">
+    <button class="mode" data-m="word"><b>たんご</b><span>いみをえらぶ 8問</span></button>
+    <button class="mode" data-m="listen"><b>リスニング</b><span>いろいろ 8問</span></button>
+    <button class="mode" data-m="gram"><b>ぶんぽう</b><span>あなうめ 5問</span></button>
+    <button class="mode" data-m="pic"><b>しゃしん</b><span>絵に合う英文 6問</span></button>
+    <button class="mode" data-m="talk"><b>かいわ</b><span>2人の会話 4問</span></button>
+    <button class="mode" data-m="list"><b>たんご帳</b><span>見て・きいて おぼえる</span></button>
+  </div>
+  <div class="wl" id="wlist"></div>
+</section>
+
+<section id="mock" hidden>
+  <h2 style="font-size:24px">ミニもし（15問）</h2>
+  <div class="card">
+    <p style="margin-top:0">ステップ1〜5から3問ずつ（たんご・ぶんぽう・リスニング〈へんじ・しゃしん・かいわのどれか〉）。どのステップまでわかっているかで、TOEICの<b>めやす</b>を出すよ。合格したステップの次までが、すぐに開くよ。</p>
+    <p class="muted">めやすは、このアプリの問題だけで出したざっくりした数字です。本物のTOEICの点数とはちがいます。</p>
+    <button class="btn big" id="goMock">ミニもしをはじめる</button>
+  </div>
+  <div class="card"><h3>これまでのけっか</h3><div id="mockHist" class="muted" style="margin-top:8px"></div></div>
+</section>
+
+<section id="set" hidden>
+  <h2 style="font-size:24px">せってい（おうちの人むけ）</h2>
+  <div class="card" style="display:grid;gap:12px">
+    <label>よびかた（なまえ） <input id="sName" maxlength="12" placeholder="例：ゆうと"></label>
+    <label>よみあげの はやさ <select id="sRate"><option value="0.7">ゆっくり</option><option value="0.85">すこしゆっくり</option><option value="1">ふつう</option></select></label>
+    <button class="btn sub" id="sTest">よみあげをためす</button>
+    <p class="muted" id="ttsNote" style="margin:0"></p>
+  </div>
+  <div class="card" style="display:grid;gap:10px">
+    <h3>きろくのバックアップ</h3>
+    <p class="muted" style="margin:0">きろくはこの端末のブラウザにだけ保存されます。消えることがあるので、ときどき下のコードをコピーしてメモ帳などに残してください。</p>
+    <button class="btn sub" id="bCopy">バックアップコードをコピー</button>
+    <textarea id="bIn" rows="3" placeholder="ここにバックアップコードをはりつけ"></textarea>
+    <button class="btn sub" id="bLoad">コードからもどす</button>
+    <p class="muted" id="bMsg" style="margin:0"></p>
+  </div>
+  <div class="card" style="display:grid;gap:10px">
+    <h3>つかいかたの めやす</h3>
+    <p style="margin:0">毎日「きょうのレッスン」を1回（10分）。1つのステップの80%をおぼえると、次のステップが開きます。月に1回ミニもしで、めやすの点数をたしかめましょう。</p>
+  </div>
+  <button class="btn sub" id="reset" style="color:var(--coral)">きろくをぜんぶけす</button>
+</section>
+
+<style>
+#quiz{margin-top:14px}
+.qtop{display:flex;align-items:center;gap:10px}
+.qtop .bar{flex:1;margin:0;height:14px}
+.qtop .bar i{background:var(--sky)}
+.quit{background:transparent;color:var(--mute);font-size:14px;padding:0 6px}
+.tag{display:inline-block;background:var(--soft);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:800;margin:14px 0 8px}
+.qbox{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px 18px;text-align:center}
+.big{font:700 40px/1.15 Fredoka,"M PLUS Rounded 1c",sans-serif;overflow-wrap:anywhere}
+.jbig{font-size:28px;font-weight:800}
+.sent{font:500 21px/1.5 Fredoka,"M PLUS Rounded 1c",sans-serif}
+.sent u{text-decoration:none;border-bottom:3px solid var(--coral);padding:0 18px}
+.play{background:var(--sky);color:#fff;width:72px;height:72px;border-radius:50%;display:inline-grid;place-items:center;margin:6px auto}
+.play svg{width:34px;height:34px}
+.ch{display:grid;gap:10px;margin-top:14px}
+.ch button{background:var(--card);border:2px solid var(--line);text-align:left;padding:12px 16px;font-size:18px}
+.ch button.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.ch button.bad{background:var(--coral);border-color:var(--coral);color:#fff}
+.fb{margin-top:14px;border-radius:18px;padding:14px 16px;background:var(--soft)}
+.fb b.o{color:var(--ok)}.fb b.x{color:var(--coral)}
+.ex{display:block;margin-top:6px}
+.pic svg{display:block;width:100%;max-width:440px;margin:0 auto 10px;border-radius:14px}
+.res{text-align:center}
+.res .big{font-size:54px}
+.resbars{display:grid;gap:8px;text-align:left;margin:14px 0}
+.resbars div{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+</style>
+<section id="quiz" hidden></section>
+
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:transparent;border-radius:0;min-height:62px;font-size:14px;font-weight:800;color:var(--mute)}
+nav button.on{color:var(--sky);box-shadow:inset 0 4px 0 var(--sky)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:9}
+.modal .card{max-width:420px;text-align:center}
+</style>
+<nav id="nav">
+  <button data-v="home" class="on">ホーム</button>
+  <button data-v="prac">れんしゅう</button>
+  <button data-v="mock">ミニもし</button>
+  <button data-v="set">せってい</button>
+</nav>
+<div class="modal" id="modal" hidden><div class="card"><h2 id="mT" style="font-size:24px"></h2><p id="mB"></p><button class="btn" id="mOk">OK</button></div></div>
+
+<script>
+{
+const STEPS=[
+{name:'はじめの一歩',sub:'英検5級〜4級くらい ・ 毎日のくらしのことば',W:`morning|あさ|I eat breakfast every morning.|毎朝、朝ごはんを食べます。
+breakfast|朝ごはん|Breakfast is ready.|朝ごはんができたよ。
+station|駅|The station is near my house.|駅は家の近くです。
+ticket|きっぷ・チケット|I have two tickets.|チケットを2まい持っています。
+office|オフィス・事務所|My father works in an office.|父はオフィスで働いています。
+meeting|会議|The meeting starts at ten.|会議は10時に始まります。
+desk|つくえ|The book is on the desk.|本はつくえの上にあります。
+phone|電話|Please call me on the phone.|電話してください。
+open|開ける・開いている|The store is open today.|そのお店は今日開いています。
+close|閉める|Please close the door.|ドアを閉めてください。
+buy|買う|I want to buy a new bag.|新しいかばんを買いたい。
+sell|売る|They sell fruit at the market.|市場で果物を売っています。
+price|ねだん|The price is ten dollars.|ねだんは10ドルです。
+cheap|安い|This pen is cheap.|このペンは安い。
+expensive|（ねだんが）高い|That car is expensive.|あの車は高い。
+early|早く・早い|I get up early.|私は早く起きます。
+late|おそい・おくれて|The bus is late.|バスがおくれています。
+weather|天気|The weather is nice today.|今日はいい天気です。
+rain|雨・雨がふる|It will rain tomorrow.|明日は雨がふるでしょう。
+hotel|ホテル|We stayed at a hotel.|私たちはホテルにとまりました。
+restaurant|レストラン|Let's eat at a restaurant.|レストランで食べよう。
+menu|メニュー|Can I see the menu?|メニューを見てもいいですか。
+order|注文する|I'd like to order a pizza.|ピザを注文したいです。
+wait|待つ|Please wait here.|ここで待ってください。
+help|手伝う・助け|Can you help me?|手伝ってくれますか。
+left|左|Turn left at the corner.|角を左にまがってね。
+right|右・正しい|The bank is on the right.|銀行は右がわにあります。
+week|週|I swim twice a week.|週に2回泳ぎます。
+weekend|週末|What do you do on the weekend?|週末は何をしますか。
+busy|いそがしい|I am busy today.|今日はいそがしい。
+lunch|昼ごはん|We eat lunch at noon.|正午にお昼ごはんを食べます。
+dinner|夕ごはん|Dinner is at seven.|夕ごはんは7時です。
+water|水|Can I have some water?|水をもらえますか。
+coffee|コーヒー|My mother drinks coffee.|母はコーヒーを飲みます。
+tea|お茶・紅茶|Would you like tea?|お茶はいかがですか。
+bread|パン|I eat bread for breakfast.|朝ごはんにパンを食べます。
+egg|たまご|I had an egg this morning.|今朝たまごを食べました。
+fruit|くだもの|I like fruit very much.|くだものが大好きです。
+vegetable|野菜|Eat your vegetables.|野菜を食べてね。
+shop|店|The shop opens at ten.|その店は10時に開きます。
+clock|時計|The clock is on the wall.|時計はかべにかかっています。
+money|お金|I don't have much money.|お金はあまり持っていません。
+bag|かばん・ふくろ|Put it in the bag.|それをふくろに入れてね。
+box|箱|The box is heavy.|その箱は重い。
+door|ドア|Open the door, please.|ドアを開けてください。
+window|まど|Look out the window.|まどの外を見て。
+room|部屋|This is my room.|ここがわたしの部屋です。
+house|家|My house is small.|わたしの家は小さい。
+car|車|My father has a red car.|父は赤い車を持っています。
+bus|バス|I go to school by bus.|バスで学校に行きます。
+train|電車|The train is fast.|電車ははやい。
+bike|自転車|I ride my bike to the park.|自転車で公園に行きます。
+road|道路|Be careful on the road.|道路では気をつけて。
+street|通り|The shop is on this street.|その店はこの通りにあります。
+park|公園|Let's play in the park.|公園で遊ぼう。
+hospital|病院|The hospital is big.|その病院は大きい。
+bank|銀行|The bank is closed on Sunday.|銀行は日曜日は閉まっています。
+post office|郵便局|Where is the post office?|郵便局はどこですか。
+school|学校|School starts at 8:30.|学校は8時半に始まります。
+teacher|先生|Our teacher is kind.|わたしたちの先生はやさしい。
+friend|友だち|He is my best friend.|彼はいちばんの友だちです。
+family|家族|I have a big family.|わたしは大家族です。
+people|人々|Many people are in the park.|公園にたくさんの人がいます。
+child|子ども|The child is playing.|子どもが遊んでいます。
+name|名前|What's your name?|名前は何ですか。
+time|時間・時こく|What time is it now?|今何時ですか。
+day|日|Have a nice day!|よい一日を！
+today|今日|It's hot today.|今日は暑い。
+tomorrow|明日|See you tomorrow.|また明日ね。
+yesterday|きのう|I was busy yesterday.|きのうはいそがしかった。
+night|夜|I read books at night.|夜は本を読みます。
+month|月（1か月）|We have a test next month.|来月テストがあります。
+year|年|I am eleven years old.|わたしは11さいです。
+hot|暑い・熱い|It's hot in summer.|夏は暑い。
+cold|寒い・冷たい|This water is cold.|この水は冷たい。
+big|大きい|That dog is big.|あの犬は大きい。
+small|小さい|This shirt is too small.|このシャツは小さすぎる。
+new|新しい|I have a new bike.|新しい自転車を持っています。
+old|古い・年をとった|This house is very old.|この家はとても古い。
+long|長い|She has long hair.|彼女は長いかみの毛です。
+short|短い・背が低い|The movie was short.|その映画は短かった。
+happy|うれしい・幸せな|I'm happy to see you.|会えてうれしい。
+tired|つかれた|I'm tired after school.|学校のあとはつかれている。
+hungry|おなかがすいた|I'm hungry.|おなかがすいた。
+easy|かんたんな|This test is easy.|このテストはかんたんだ。
+difficult|むずかしい|Math is difficult for me.|算数はわたしにはむずかしい。
+come|来る|Come here, please.|ここに来てください。
+go|行く|Let's go home.|家に帰ろう。
+eat|食べる|I eat rice every day.|毎日ごはんを食べます。
+drink|飲む|Drink some milk.|牛乳を飲んでね。
+read|読む|I read a book every night.|毎晩本を読みます。
+write|書く|Write your name here.|ここに名前を書いてね。
+speak|話す|Can you speak English?|英語を話せますか。
+listen|聞く|Listen to the teacher.|先生の話を聞いてね。
+watch|見る（じっと）|I watch TV after dinner.|夕食のあとテレビを見ます。
+use|使う|Can I use your phone?|電話を使ってもいいですか。
+make|作る|Let's make a cake.|ケーキを作ろう。
+call|電話する・よぶ|I'll call you later.|あとで電話するね。
+walk|歩く|I walk to school.|歩いて学校に行きます。
+get up|起きる|I get up at six.|6時に起きます。`,
+G:[`She ___ a student.|am;is;are;be|1|she（かのじょ）は1人なので is。I は am、you や2人以上は are。`,
+`I ___ tennis every Sunday.|play;plays;playing;played|0|主語が I で「毎週」のことなので、動詞はそのままの play。`,
+`He ___ to school by bus.|go;goes;going;gone|1|he・she・1人の人が主語のとき、いまのことを言う動詞に s か es がつく。go → goes。`,
+`___ you like apples?|Do;Does;Are;Is|0|you に「〜しますか？」とたずねるときは Do を前におく。`,
+`There ___ three cats in the room.|is;are;am;be|1|3びき＝2つ以上なので are。1つなら There is。`,
+`I am ___ a book now.|read;reads;reading;to read|2|「いま〜しているところ」は am / is / are ＋ 〜ing。`,
+`We ___ to the park yesterday.|go;goes;went;going|2|yesterday（きのう）は前のこと。go の過去の形は went。`,
+`This is ___ bag.|I;my;me;mine|1|「わたしの〜」とうしろに名前（bag）が続くときは my。`,
+`The book is ___ the table.|on;at;to;of|0|「〜の上に（くっついて）」は on。`,
+`Can you ___ English?|speak;speaks;speaking;spoke|0|can のあとの動詞は、いつも形をかえないそのままの形。`],
+R:[`What time is it?|It's three o'clock.;It's blue.;Yes, it is.|いま何時？`,
+`Where is the station?|It's next to the bank.;At five o'clock.;I like trains.|駅はどこ？`,
+`How are you?|I'm fine, thank you.;I'm ten.;It's sunny.|元気？`,
+`Do you have a pen?|Yes, here you are.;I'm a student.;It's on Monday.|ペン持ってる？`,
+`What's your favorite food?|I like curry.;I'm from Japan.;At school.|好きな食べ物は？`,
+`Who is that man?|He's my teacher.;It's a dog.;Yes, I do.|あの男の人はだれ？`]},
+{name:'くらしの英語',sub:'英検4級〜3級くらい ・ 出かける・買い物・学校',W:`arrive|着く|The train arrives at five.|電車は5時に着きます。
+leave|出発する・はなれる|I leave home at eight.|8時に家を出ます。
+schedule|予定（表）|Check the schedule, please.|予定表を見てください。
+plan|計画・予定する|We plan to visit Kyoto.|京都に行く予定です。
+travel|旅行する|I like to travel by train.|電車で旅行するのが好き。
+airport|空港|We went to the airport.|空港へ行きました。
+flight|飛行機の便|The flight is late.|飛行機の便がおくれています。
+bring|持ってくる|Please bring your lunch.|お弁当を持ってきてね。
+borrow|借りる|Can I borrow your pen?|ペンを借りてもいい？
+return|返す・もどる|Please return the book by Friday.|金曜日までに本を返してね。
+library|図書館|The library closes at six.|図書館は6時に閉まります。
+customer|お客さん|The customer is waiting.|お客さんが待っています。
+staff|スタッフ・職員|Ask the staff for help.|スタッフに聞いてください。
+job|仕事|She likes her job.|彼女は自分の仕事が好きです。
+work|働く|He works at a hospital.|彼は病院で働いています。
+newspaper|新聞|My grandfather reads the newspaper.|祖父は新聞を読みます。
+information|情報|We need more information.|もっと情報が必要です。
+answer|答える・答え|Please answer the question.|質問に答えてください。
+question|質問|May I ask a question?|質問してもいいですか。
+change|変える・おつり|Here is your change.|おつりです。
+pay|はらう|I will pay by card.|カードではらいます。
+cost|（お金が）かかる|It costs five dollars.|5ドルかかります。
+free|無料の・ひまな|The drinks are free.|飲み物は無料です。
+hurry|急ぐ|Hurry up! The bus is coming.|急いで！バスが来るよ。
+forget|わすれる|Don't forget your umbrella.|かさをわすれないでね。
+remember|おぼえている・思い出す|I remember his name.|彼の名前をおぼえています。
+invite|招待する・さそう|She invited me to her party.|彼女がパーティーにさそってくれた。
+event|イベント・行事|The event is on Sunday.|イベントは日曜日です。
+floor|〜階・ゆか|The shop is on the third floor.|お店は3階です。
+building|建物・ビル|That building is very tall.|あのビルはとても高い。
+visit|たずねる・訪問する|I visited my grandmother.|祖母の家をたずねました。
+stay|とまる・いる|We stayed in Tokyo for three days.|東京に3日間とまりました。
+trip|旅行|How was your trip?|旅行はどうだった？
+map|地図|Look at the map.|地図を見て。
+way|道・方法|Is this the way to the station?|これは駅への道ですか。
+corner|角|Turn right at the corner.|角を右にまがって。
+near|近くに|My school is near here.|学校はこの近くです。
+far|遠くに|The beach is far from here.|海はここから遠い。
+straight|まっすぐ|Go straight.|まっすぐ行ってね。
+across|むこう側に・横切って|The bank is across the street.|銀行は通りのむこう側です。
+between|〜の間に|The shop is between the bank and the park.|その店は銀行と公園の間にあります。
+minute|分|Wait a minute.|ちょっと待って。
+hour|1時間|It takes an hour.|1時間かかります。
+half|半分|Half of the class came.|クラスの半分が来ました。
+dollar|ドル|This book is five dollars.|この本は5ドルです。
+card|カード|I got a birthday card.|誕生日カードをもらいました。
+shopping|買い物|Let's go shopping.|買い物に行こう。
+clothes|服|I bought new clothes.|新しい服を買いました。
+size|サイズ・大きさ|What size do you need?|どのサイズが必要ですか。
+try on|ためしに着る|Can I try on this jacket?|このジャケットを着てみてもいいですか。
+seat|席|Is this seat taken?|この席はだれか使っていますか。
+line|列・線|Please wait in line.|列にならんで待ってください。
+sign|看板・サインする|Read the sign.|看板を読んで。
+ready|準備ができた|Are you ready?|準備はできた？
+start|始める・始まる|Let's start the game.|ゲームを始めよう。
+finish|終える|I finished my homework.|宿題を終えました。
+turn|まがる・順番|It's your turn.|きみの番だよ。
+end|終わる・終わり|The movie ends at eight.|映画は8時に終わります。
+choose|選ぶ|Choose one card.|カードを1まい選んで。
+carry|運ぶ|Can you carry this box?|この箱を運べますか。
+catch|つかまえる・間に合う|I caught the last bus.|最終バスに間に合いました。
+miss|乗りおくれる・さびしく思う|I missed the train.|電車に乗りおくれました。
+lose|なくす・負ける|I lost my key.|かぎをなくしました。
+find|見つける|I found my pen.|ペンを見つけました。
+look for|さがす|I'm looking for my cat.|ねこをさがしています。
+need|必要とする|I need a new notebook.|新しいノートが必要です。
+sure|もちろん・たしかな|Sure, no problem.|もちろん、いいよ。
+maybe|たぶん|Maybe it will snow.|たぶん雪がふるでしょう。
+always|いつも|I always get up early.|いつも早く起きます。
+usually|ふだんは|I usually walk to school.|ふだんは歩いて学校に行きます。
+sometimes|ときどき|I sometimes eat out.|ときどき外食します。
+never|一度も〜ない|I have never been to Tokyo.|東京に行ったことは一度もありません。
+again|もう一度|Please say it again.|もう一度言ってください。
+together|いっしょに|Let's sing together.|いっしょに歌おう。
+member|メンバー・一員|I am a member of the soccer team.|サッカーチームの一員です。
+club|クラブ・部活|I'm in the music club.|音楽部に入っています。
+practice|練習する|We practice every day.|毎日練習します。
+team|チーム|Our team won the game.|わたしたちのチームが試合に勝ちました。
+win|勝つ|I want to win the race.|レースに勝ちたい。
+idea|考え・アイデア|That's a good idea.|それはいい考えだね。
+problem|問題・こまったこと|No problem.|問題ないよ。
+reason|理由|Tell me the reason.|理由を教えて。
+example|例|Can you give me an example?|例を出してくれる？
+message|伝言・メッセージ|Can I leave a message?|伝言をお願いできますか。
+letter|手紙|I wrote a letter to my friend.|友だちに手紙を書きました。
+email|メール|Please send me an email.|メールを送ってください。
+computer|コンピューター|I use a computer at school.|学校でコンピューターを使います。
+photo|写真|Can I take a photo?|写真をとってもいいですか。
+festival|祭り|The summer festival is fun.|夏祭りは楽しい。
+famous|有名な|This temple is famous.|このお寺は有名です。
+popular|人気がある|This game is popular.|このゲームは人気がある。
+important|大切な|Sleep is important.|すいみんは大切です。
+different|ちがう|My idea is different.|わたしの考えはちがいます。
+same|同じ|We are in the same class.|わたしたちは同じクラスです。
+special|特別な|Today is a special day.|今日は特別な日です。
+quiet|静かな|Please be quiet in the library.|図書館では静かにしてね。
+dangerous|あぶない|This river is dangerous.|この川はあぶない。
+sick|病気の|He is sick in bed.|彼は病気でねています。
+village|村|My grandfather lives in a village.|祖父は村に住んでいます。
+museum|博物館・美術館|We went to the museum.|博物館に行きました。`,
+G:[`I ___ watch TV tonight.|will;am;did;was|0|これからのこと（今夜）は will ＋ 動詞そのまま。`,
+`She is ___ than me.|tall;taller;tallest;more tall|1|than（〜より）があれば、くらべる形 -er。tall → taller。`,
+`This is the ___ mountain in Japan.|high;higher;highest;most high|2|「いちばん〜」は the ＋ -est。`,
+`I want ___ a doctor.|be;to be;being;been|1|want to 〜 で「〜したい・〜になりたい」。`,
+`I like ___ pictures.|draw;drawing;drew;draws|1|like のあとは 〜ing（〜すること）がつかえる。drawing ＝ 絵をかくこと。`,
+`You ___ do your homework now.|must;are;do to;have|0|must ＝「〜しなければならない」。あとの動詞はそのままの形。`,
+`___ were you yesterday? — I was at home.|What;Where;Who;When|1|返事が「家にいた」＝場所なので Where（どこ）。`,
+`I was ___ TV when he called.|watch;watched;watching;watches|2|「そのとき〜していた」は was ／ were ＋ 〜ing。`,
+`It ___ cold yesterday.|is;was;were;be|1|yesterday なので過去の形。it には was。`,
+`Let's go out ___ it stops raining.|after;but;or;so|0|「雨がやんだ あとで」なので after。`],
+R:[`When does the store open?|At nine o'clock.;In the park.;By bus.|お店はいつ開く？`,
+`How did you get here?|By train.;Yesterday.;Very good.|ここまでどうやって来たの？`,
+`Can I borrow your eraser?|Sure, go ahead.;It's my birthday.;No, I'm not.|消しゴム借りてもいい？`,
+`Why were you late?|Because the bus was late.;At the station.;Yes, I was.|どうしておくれたの？`,
+`Would you like some tea?|Yes, please.;I'm twelve.;It's Tuesday.|お茶はいかが？`,
+`How much is this bag?|It's twenty dollars.;It's red.;Two bags.|このかばんはいくら？`]},
+{name:'すこし大人の英語',sub:'英検3級〜準2級くらい ・ 会社やお店のことば',W:`reserve|予約する|I reserved a table for four.|4人分の席を予約しました。
+reservation|予約|Do you have a reservation?|予約はありますか。
+available|空いている・使える|Is this seat available?|この席は空いていますか。
+department|部署・売り場|She works in the sales department.|彼女は営業部で働いています。
+manager|部長・店長|The manager is in a meeting.|部長は会議中です。
+employee|社員・はたらく人|The company has 50 employees.|その会社には社員が50人います。
+company|会社|My uncle started a company.|おじは会社を始めました。
+report|報告書・報告する|Please finish the report today.|今日中に報告書を仕上げてください。
+deliver|配達する・とどける|They deliver pizza until 11 p.m.|夜11時までピザを配達します。
+package|荷物・小包|A package arrived this morning.|今朝、荷物がとどきました。
+repair|修理する|We need to repair the printer.|プリンターを修理しないと。
+receive|受け取る|Did you receive my email?|わたしのメールを受け取りましたか。
+send|送る|I will send you the file.|ファイルを送りますね。
+attend|出席する|Ten people will attend the meeting.|10人が会議に出席します。
+decide|決める|We decided to go by bus.|バスで行くことに決めました。
+prepare|準備する|Let's prepare for the test.|テストの準備をしよう。
+explain|説明する|Can you explain this word?|この単語を説明してくれる？
+improve|よくする・上達する|I want to improve my English.|英語を上達させたい。
+increase|増える・増やす|Sales increased last year.|去年、売り上げが増えました。
+decrease|減る・減らす|The number of visitors decreased.|来た人の数が減りました。
+sale|販売・セール|The shoes are on sale.|そのくつはセール中です。
+discount|割引|You can get a 10% discount.|10%割引になります。
+total|合計|The total is 30 dollars.|合計で30ドルです。
+complete|終わらせる・完全な|The project is complete.|プロジェクトは完了しました。
+contact|連絡する|Please contact me by email.|メールで連絡してください。
+due|しめきりの・〜する予定の|The report is due on Monday.|報告書は月曜がしめきりです。
+inside|中で・内側に|Please wait inside.|中でお待ちください。
+outside|外で|It's cold outside.|外は寒い。
+visitor|来た人・お客|Visitors must sign in.|来た人は受付で名前を書いてください。
+tour|見学・ツアー|We took a tour of the factory.|工場見学をしました。
+sales|売り上げ|Sales are good this month.|今月は売り上げがいい。
+product|商品・製品|This product is very popular.|この商品はとても人気です。
+service|サービス|The service at this hotel is great.|このホテルのサービスはすばらしい。
+offer|申し出る・提供する|The shop offers free delivery.|その店は無料で配達してくれます。
+include|ふくむ|The price includes tax.|ねだんには税金がふくまれています。
+tax|税金|Tax is 10%.|税金は10%です。
+receipt|レシート・領収書|Please keep the receipt.|レシートをとっておいてください。
+cash|現金|Can I pay in cash?|現金ではらえますか。
+check|確認する・調べる|Please check your answers.|答えを確認してね。
+note|メモ|I wrote a note.|メモを書きました。
+list|リスト・一覧|Make a shopping list.|買い物リストを作って。
+copy|コピー・写し|Please make ten copies.|10まいコピーしてください。
+print|印刷する|Can you print this page?|このページを印刷できますか。
+printer|プリンター|The printer is out of paper.|プリンターの紙がなくなっています。
+paper|紙|I need some paper.|紙が少し必要です。
+file|ファイル|Save the file.|ファイルを保存して。
+website|ウェブサイト|Check our website.|わたしたちのウェブサイトを見てね。
+online|ネットで・オンラインで|I bought it online.|ネットで買いました。
+call back|電話をかけなおす|I'll call you back later.|あとでかけなおします。
+lend|貸す|Can you lend me your pen?|ペンを貸してくれる？
+rent|（お金をはらって）借りる|We rented a car.|車を借りました（レンタル）。
+own|持っている・自分の|He owns a restaurant.|彼はレストランを持っています。
+build|建てる|They will build a new school.|新しい学校を建てる予定です。
+clean|そうじする・きれいな|Please clean your room.|部屋をそうじしてね。
+notice|気づく・お知らせ|Did you notice the sign?|看板に気づいた？
+break|こわす・休けい|Let's take a break.|休けいしよう。
+broken|こわれた|The window is broken.|まどがこわれています。
+lost|なくした・道に迷った|I'm lost. Where am I?|道に迷いました。ここはどこ？
+guide|案内する・ガイド|The guide showed us the castle.|ガイドがお城を案内してくれました。
+entrance|入り口|Meet me at the entrance.|入り口で会おう。
+exit|出口|Where is the exit?|出口はどこですか。
+parking|駐車場|The parking lot is full.|駐車場は満車です。
+elevator|エレベーター|Take the elevator to the fifth floor.|エレベーターで5階へ行って。
+stairs|階段|Please use the stairs.|階段を使ってください。
+lobby|ロビー|Let's meet in the lobby.|ロビーで会いましょう。
+front desk|受付・フロント|Ask at the front desk.|受付で聞いてください。
+guest|客（招かれた人）|We have guests tonight.|今夜はお客さんが来ます。
+partner|仲間・相手|He is my business partner.|彼は仕事の仲間です。
+boss|上司|My boss is very kind.|上司はとてもやさしい。
+project|計画・プロジェクト|We started a new project.|新しいプロジェクトを始めました。
+goal|目標|My goal is to speak English well.|目標は英語を上手に話すことです。
+result|結果|The test results came today.|今日テストの結果が出ました。
+chance|機会・チャンス|This is a good chance.|これはいいチャンスだ。
+experience|経験|I have no experience.|経験がありません。
+skill|技術・うでまえ|She has good computer skills.|彼女はコンピューターが得意です。
+able|〜できる|I was able to swim.|泳ぐことができました。
+possible|できる・ありうる|Is it possible to change the date?|日にちを変えることはできますか。
+necessary|必要な|Is this necessary?|これは必要ですか。
+enough|十分な|We have enough time.|時間は十分あります。
+several|いくつかの|I have several questions.|いくつか質問があります。
+each|それぞれの|Each student has a desk.|生徒それぞれにつくえがあります。
+during|〜の間に|I slept during the movie.|映画の間ねてしまった。
+until|〜までずっと|I waited until five.|5時までずっと待ちました。
+already|もう・すでに|I have already eaten lunch.|もうお昼を食べました。
+yet|まだ（〜ない）|I haven't finished yet.|まだ終わっていません。
+soon|すぐに|The bus will come soon.|バスはすぐ来ます。
+later|あとで|See you later.|またあとでね。
+ago|〜前に|I came here two years ago.|2年前にここに来ました。
+temperature|気温・温度|The temperature is high today.|今日は気温が高い。
+forecast|予報|The weather forecast says rain.|天気予報では雨です。
+cloudy|くもりの|It's cloudy today.|今日はくもりです。
+snow|雪・雪がふる|It snowed last night.|昨夜雪がふりました。
+wind|風|The wind is strong.|風が強い。
+season|季節|Which season do you like?|どの季節が好き？
+calendar|カレンダー|Check the calendar.|カレンダーを見てね。
+vacation|休み・休暇|Summer vacation starts next week.|夏休みは来週から始まります。
+weekday|平日|The shop is open on weekdays.|その店は平日に開いています。
+noon|正午・昼の12時|Let's meet at noon.|正午に会おう。
+crowded|こんでいる|The train was crowded.|電車はこんでいた。
+nearby|近くの|Is there a bank nearby?|近くに銀行はありますか。`,
+G:[`This letter was ___ by Ken.|write;wrote;written;writing|2|「〜された」は was ／ is ＋ 過去分詞。write → written。`,
+`I have ___ in Osaka for five years.|live;lived;living;lives|1|have ＋ 過去分詞 で「ずっと〜している」。live → lived。`,
+`Have you ever ___ sushi?|eat;ate;eaten;eating|2|Have you ever 〜? ＝「〜したことある？」。eat → eaten。`,
+`The man ___ is standing there is my uncle.|who;which;what;where|0|人のことをうしろからくわしく言うときは who。`,
+`This is the bag ___ I bought yesterday.|who;which;where;when|1|物のことをうしろからくわしく言うときは which。`,
+`I don't know ___ to use this machine.|how;what;who;why|0|how to 〜 ＝「〜のしかた」。`,
+`If it ___ tomorrow, we will stay home.|rain;rains;rained;raining|1|If 〜（もし〜なら）の中は、明日のことでも いまの形。it なので rains。`,
+`She is good ___ playing the piano.|at;in;on;for|0|be good at 〜 ＝「〜がとくい」。セットでおぼえよう。`,
+`The meeting will start ___ 10 a.m.|at;in;on;by|0|時こく（〜時）の前は at。`,
+`He is too tired ___ walk.|to;for;of;so|0|too 〜 to … ＝「〜すぎて…できない」。`],
+R:[`Have you finished your homework?|Not yet.;Yes, I do.;At home.|しゅくだい終わった？`,
+`Which bus goes to the airport?|Number 5.;At three.;It's a big airport.|どのバスが空港に行くの？`,
+`Shall we take a break?|Good idea.;I broke it.;Yes, it is.|ひと休みしようか？`,
+`Who will attend the meeting?|Ms. Tanaka will.;In Room 3.;At ten.|だれが会議に出るの？`,
+`How long does it take to get to the station?|About ten minutes.;It's very long.;By the station.|駅までどれくらいかかる？`,
+`Did you receive my email?|Yes, I read it this morning.;I'll mail it.;It's my address.|わたしのメール、とどいた？`]},
+{name:'TOEICの入り口',sub:'TOEIC 400点くらい ・ 仕事でよく出ることば',W:`purchase|買う・購入する|You can purchase tickets online.|チケットはネットで買えます。
+invoice|請求書|Please check the invoice.|請求書をたしかめてください。
+refund|返金|I'd like a refund.|お金を返してほしいです。
+replace|取りかえる|We will replace the broken part.|こわれた部品を取りかえます。
+install|取りつける・入れる|They installed new software.|新しいソフトを入れました。
+announce|発表する|The company announced a new product.|会社が新しい商品を発表しました。
+postpone|延期する（あとにのばす）|The meeting was postponed.|会議は延期されました。
+cancel|中止する・取り消す|The event was canceled because of rain.|雨でイベントは中止になりました。
+confirm|確認する|Please confirm your order.|注文を確認してください。
+require|必要とする|This job requires experience.|この仕事には経験が必要です。
+apply|申しこむ・応募する|He applied for the job.|彼はその仕事に応募しました。
+applicant|応募した人|We have many applicants.|応募した人がたくさんいます。
+interview|面接・インタビュー|The interview is at 2 p.m.|面接は午後2時です。
+hire|やとう|They hired three new workers.|新しく3人をやといました。
+client|お客・取引先|I have a lunch meeting with a client.|取引先とランチの打ち合わせがあります。
+supplier|仕入れ先|We changed our supplier.|仕入れ先を変えました。
+equipment|機械・設備|The new equipment is expensive.|新しい設備は高いです。
+document|書類|Sign the document here.|この書類のここにサインしてね。
+form|用紙・申しこみ用紙|Please fill out this form.|この用紙に書きこんでください。
+budget|予算|We are over budget.|予算をこえています。
+conference|会議・大きな集まり|The conference is in Tokyo.|会議は東京で行われます。
+presentation|発表・プレゼン|Her presentation was great.|彼女の発表はすばらしかった。
+colleague|同じ職場の仲間|My colleague helped me.|職場の仲間が手伝ってくれました。
+branch|支店|The bank opened a new branch.|銀行が新しい支店を開きました。
+headquarters|本社|Our headquarters is in Osaka.|本社は大阪です。
+shipment|発送・送られる荷物|The shipment will arrive tomorrow.|荷物は明日とどきます。
+warehouse|倉庫|The boxes are in the warehouse.|箱は倉庫にあります。
+assist|手助けする|How can I assist you?|どのようにお手伝いしましょうか。
+regular|いつもの・決まった|Regular customers get a discount.|いつも来るお客さんは割引になります。
+extend|のばす・延長する|We extended the deadline.|しめきりをのばしました。
+receptionist|受付係|Ask the receptionist.|受付の人に聞いてください。
+secretary|秘書|My secretary will call you.|秘書から電話させます。
+director|部長・責任者|She is the director of sales.|彼女は営業の責任者です。
+worker|働く人|The workers are on a break.|働く人たちは休けい中です。
+salary|給料|He gets a good salary.|彼はよい給料をもらっています。
+career|仕事の経歴・キャリア|She has a long career in banking.|彼女は銀行の仕事が長い。
+resume|履歴書|Please send your resume.|履歴書を送ってください。
+training|研修・トレーニング|New workers get training.|新人は研修を受けます。
+workshop|勉強会・ワークショップ|I joined a workshop on Saturday.|土曜日に勉強会に参加しました。
+seminar|セミナー|The seminar starts at 1 p.m.|セミナーは午後1時に始まります。
+agenda|議題（会議で話すこと）|Let's look at today's agenda.|今日の議題を見ましょう。
+handout|配布資料|Please take a handout.|資料を1部取ってください。
+memo|社内の連絡メモ|I read the memo from the manager.|部長からの連絡を読みました。
+update|最新情報・更新する|Please update the list.|リストを最新にしてください。
+detail|くわしいこと|Please tell me the details.|くわしいことを教えてください。
+request|お願い・たのむ|We received your request.|あなたのお願いを受け取りました。
+response|返事・反応|Thank you for your quick response.|早いお返事ありがとうございます。
+fill out|（用紙に）記入する|Please fill out this card.|このカードに記入してください。
+inform|知らせる|We will inform you of the result.|結果をお知らせします。
+arrange|手配する・ならべる|I arranged a taxi for you.|あなたのためにタクシーを手配しました。
+organize|整理する・企画する|She organized the party.|彼女がパーティーを企画しました。
+manage|管理する・何とかやる|He manages a small store.|彼は小さな店を管理しています。
+handle|あつかう・対応する|I'll handle this problem.|この問題はわたしが対応します。
+provide|提供する|We provide free Wi-Fi.|無料Wi-Fiを提供しています。
+produce|生産する・作る|This factory produces cars.|この工場は車を生産しています。
+factory|工場|My father works at a factory.|父は工場で働いています。
+item|品物・項目|This item is out of stock.|この品物は在庫切れです。
+stock|在庫|We have it in stock.|在庫があります。
+quantity|数量|Please check the quantity.|数量を確認してください。
+quality|品質|The quality is very good.|品質はとてもよい。
+customer service|お客様窓口|Call customer service.|お客様窓口に電話してください。
+complaint|苦情|We got a complaint from a customer.|お客さんから苦情がありました。
+damage|傷・損害|The box had some damage.|箱に少し傷がありました。
+delay|遅れ・遅らせる|Sorry for the delay.|遅れてすみません。
+traffic|交通・道の混雑|There was heavy traffic.|道がとてもこんでいました。
+commute|通勤する|I commute by train.|電車で通勤しています。
+fare|運賃|The bus fare is 200 yen.|バスの運賃は200円です。
+passenger|乗客|The passengers got on the train.|乗客が電車に乗りました。
+platform|（駅の）ホーム|The train leaves from platform 3.|電車は3番ホームから出ます。
+board|乗る・板|Please board the plane now.|今から飛行機にお乗りください。
+depart|出発する|The flight departs at 9 a.m.|飛行機は午前9時に出発します。
+destination|行き先|What is your destination?|行き先はどこですか。
+luggage|手荷物|Please don't leave your luggage.|手荷物を置いたままにしないでください。
+direction|方向・道順|Can you give me directions?|道順を教えてもらえますか。
+location|場所・位置|The new location is near the station.|新しい場所は駅の近くです。
+area|地域・あたり|This area is quiet.|このあたりは静かです。
+local|地元の|We buy vegetables from local farms.|地元の農家から野菜を買います。
+public|公共の|Please use public transportation.|公共交通機関を使ってください。
+community|地域社会|The community center has a library.|公民館には図書室があります。
+tool|道具|Use this tool.|この道具を使って。
+software|ソフトウェア|Update the software.|ソフトを更新してください。
+password|パスワード|Enter your password.|パスワードを入れてください。
+account|口座・アカウント|I opened a bank account.|銀行口座を開きました。
+access|利用する・入る|You can access the site at home.|家からそのサイトを利用できます。
+download|ダウンロードする|Download the app for free.|アプリを無料でダウンロードして。
+lunch break|昼休み|I take a lunch break at noon.|正午に昼休みを取ります。
+overtime|残業|I worked overtime yesterday.|きのうは残業しました。
+shift|勤務時間（交代制）|My shift starts at 7 a.m.|わたしの勤務は午前7時からです。
+benefit|手当・よいこと|The job has good benefits.|その仕事は手当がいい。
+profit|もうけ・利益|The company made a profit.|会社はもうけを出しました。
+loan|ローン・貸付|He got a loan from the bank.|彼は銀行からお金を借りました。
+deposit|預ける・預金|I deposited money in the bank.|銀行にお金を預けました。
+label|ラベル・表示|Read the label carefully.|表示をよく読んでください。
+sample|見本・試供品|Here is a free sample.|無料の試供品です。
+brochure|パンフレット|Take a brochure.|パンフレットをどうぞ。
+catalog|カタログ|Please look at our catalog.|カタログをご覧ください。
+advertise|宣伝する・広告を出す|We advertise on TV.|テレビで宣伝しています。
+office supplies|事務用品|We need more office supplies.|事務用品がもっと必要です。
+copier|コピー機|The copier is not working.|コピー機が動きません。
+cafeteria|社員食堂|Let's eat in the cafeteria.|社員食堂で食べよう。
+pick up|受け取る・車でむかえに行く|I'll pick you up at the station.|駅までむかえに行くよ。`,
+G:[`Please submit the report ___ Friday.|by;until;since;during|0|「〜までに（しめきり）」は by。until は「〜までずっと」。`,
+`The store is closed ___ the holiday.|during;while;among;between|0|during ＋ ことば（名詞）＝「〜のあいだ」。while のうしろは文がくる。`,
+`Mr. Lee is ___ for the sales team.|responsible;responsibility;responsibly;respond|0|is のあとで人のようすを言う → 形容詞 responsible（責任がある）。`,
+`We ___ the new office last month.|open;opened;opening;will open|1|last month（先月）なので過去の形。`,
+`The new system works very ___.|quick;quickly;quickness;quicker than|1|動詞（works）をくわしく言うのは -ly のことば。`,
+`All employees ___ attend the meeting.|must;have;should to;are|0|must ＋ 動詞そのまま ＝「〜しなければならない」。`,
+`The package will be delivered ___ two days.|within;among;above;along|0|within ＝「〜以内に」。TOEICによく出る！`,
+`___ the rain, the event was held.|Despite;Although;Because;Even|0|Despite ＋ ことば ＝「〜にもかかわらず」。Although のうしろは文。`,
+`Ms. Kim made a ___ about the new plan.|present;presentation;presented;presenting|1|a のうしろにはもの・ことの名前（名詞）がくる。`,
+`Either Tom ___ Mary will lead the project.|or;nor;and;but|0|either A or B ＝「AかBのどちらか」。セットでおぼえよう。`],
+R:[`When is the deadline for the report?|This Friday.;It's a sales report.;In the office.|報告書のしめきりはいつ？`,
+`Where should I put these boxes?|In the warehouse, please.;Yes, I'll box it.;About ten boxes.|この箱はどこにおけばいい？`,
+`Who's in charge of the project?|Mr. Brown is.;It's free of charge.;Next week.|そのプロジェクトのたんとうはだれ？`,
+`Why don't we order lunch?|Sure, let's do that.;It's out of order.;Because it's lunch.|お昼を注文しない？`,
+`Could you send me the document?|I'll email it right away.;It's a long document.;It was sent last year.|書類を送ってくれる？`,
+`Has the shipment arrived?|Not yet. Maybe tomorrow.;It's a big ship.;By airmail, please.|荷物はとどいた？`]},
+{name:'TOEIC500へ',sub:'TOEIC 450〜500点くらい ・ 仕事の英語の仕上げ',W:`deadline|しめきり|The deadline is next Friday.|しめきりは来週の金曜です。
+proposal|提案（書）|They accepted our proposal.|わたしたちの提案が受け入れられました。
+contract|契約（書）|We signed the contract.|契約書にサインしました。
+negotiate|話し合って決める・交渉する|We negotiated the price.|ねだんを話し合って決めました。
+revenue|売り上げ・収入|Revenue rose by 5%.|売り上げが5%上がりました。
+expense|かかったお金・費用|The company pays travel expenses.|出張のお金は会社がはらいます。
+reimburse|（立てかえたお金を）返す|We will reimburse your taxi fare.|タクシー代をお返しします。
+inventory|在庫|We need to check the inventory.|在庫をたしかめる必要があります。
+maintenance|点検・整備|The elevator is under maintenance.|エレベーターは点検中です。
+renovation|改装・リフォーム|The lobby is closed for renovation.|ロビーは改装のため閉まっています。
+facility|施設|The facility has a gym.|その施設にはジムがあります。
+promote|昇進させる・宣伝する|She was promoted to manager.|彼女は部長に昇進しました。
+retire|退職する・引退する|Mr. Kato will retire next year.|加藤さんは来年退職します。
+appointment|（会う）約束・予約|I have a dentist appointment.|歯医者の予約があります。
+recommend|すすめる|I recommend this restaurant.|このレストランがおすすめです。
+survey|アンケート・調査|Please complete the survey.|アンケートに答えてください。
+feedback|意見・感想|Thank you for your feedback.|ご意見ありがとうございます。
+policy|決まり・方針|Read the company policy.|会社の決まりを読んでください。
+register|登録する|Register online by May 1.|5月1日までにネットで登録してください。
+registration|登録|Registration is free.|登録は無料です。
+itinerary|旅行の予定表|Here is your travel itinerary.|旅行の予定表はこちらです。
+accommodate|（人を）入れる・受け入れる|The room can accommodate 100 people.|その部屋には100人入れます。
+merger|会社の合併|The merger was announced today.|今日、会社の合併が発表されました。
+estimate|見積もり|Can you send me an estimate?|見積もりを送ってもらえますか。
+launch|売り出す・始める|They will launch the app in June.|6月にアプリを出します。
+qualified|資格がある・向いている|She is qualified for the position.|彼女はその仕事に向いています。
+position|仕事の役目・地位|The position is still open.|その仕事はまだ空いています。
+attach|（ファイルを）つける|I attached the file to the email.|メールにファイルをつけました。
+reminder|思い出させるお知らせ|This is a reminder about tomorrow's meeting.|明日の会議のお知らせです。
+convenient|べんりな・都合がいい|What time is convenient for you?|何時が都合がいいですか。
+agreement|合意・取り決め|We reached an agreement.|合意に達しました。
+annual|年に一度の・年間の|The annual meeting is in May.|年に一度の会議は5月です。
+quarter|四半期（3か月）|Sales rose in the first quarter.|第1四半期に売り上げが伸びました。
+figure|数字・図|Look at the sales figures.|売り上げの数字を見て。
+chart|グラフ・表|This chart shows the results.|このグラフが結果を示しています。
+analyze|分析する|We need to analyze the data.|データを分析する必要があります。
+data|データ|The data is on the server.|データはサーバーにあります。
+research|研究|They did research on customers.|お客さんについての研究をしました。
+strategy|作戦・戦略|We need a new strategy.|新しい作戦が必要です。
+competitor|競争相手|Our competitor lowered its prices.|競争相手が値下げしました。
+market|市場|The market is growing.|市場は成長しています。
+industry|業界・産業|He works in the car industry.|彼は自動車業界で働いています。
+investment|投資|This is a good investment.|これはよい投資です。
+expand|広げる・拡大する|The company plans to expand overseas.|会社は海外に広げる予定です。
+overseas|海外へ・海外の|She was sent overseas.|彼女は海外に派遣されました。
+relocate|移転する|The office will relocate to Osaka.|事務所は大阪に移転します。
+transfer|転勤する・乗りかえる|He was transferred to Tokyo.|彼は東京に転勤になりました。
+executive|重役・幹部|The executives met today.|今日、重役たちが集まりました。
+board of directors|取締役会|The board of directors approved the plan.|取締役会が計画を承認しました。
+approve|承認する（OKを出す）|The manager approved my request.|部長がわたしのお願いを承認しました。
+permission|許可|You need permission to enter.|入るには許可が必要です。
+submit|提出する|Please submit the form by Friday.|金曜日までに用紙を提出してください。
+review|見直す・評価|Please review the document.|書類を見直してください。
+revise|修正する|I revised the report.|報告書を修正しました。
+draft|下書き|Here is the first draft.|これが最初の下書きです。
+summary|まとめ・要約|Please write a summary.|まとめを書いてください。
+objective|目的|What is the objective of this meeting?|この会議の目的は何ですか。
+priority|優先すること|Safety is our top priority.|安全がいちばん大切です。
+efficient|効率がいい|This machine is very efficient.|この機械はとても効率がいい。
+productive|生産的な・はかどる|It was a productive meeting.|はかどった会議でした。
+responsible|責任がある|Who is responsible for this?|これはだれの責任ですか。
+assign|割り当てる|I was assigned a new task.|新しい仕事を割り当てられました。
+task|仕事・作業|This task is easy.|この作業はかんたんです。
+volunteer|ボランティア・進んでする|She volunteered to help.|彼女は進んで手伝ってくれました。
+donate|寄付する|We donated books to the library.|図書館に本を寄付しました。
+charity|慈善・チャリティー|The event raised money for charity.|そのイベントでチャリティーのお金を集めました。
+award|賞|She won an award.|彼女は賞をとりました。
+ceremony|式|The award ceremony is tonight.|授賞式は今夜です。
+celebrate|祝う|Let's celebrate his success.|彼の成功を祝おう。
+anniversary|記念日|It's our 10th anniversary.|10周年記念日です。
+banquet|宴会・祝賀会|The banquet starts at 7 p.m.|祝賀会は午後7時に始まります。
+catering|（料理の）出張サービス|We ordered catering for the party.|パーティーに料理の出張サービスをたのみました。
+venue|会場|The venue is near the station.|会場は駅の近くです。
+admission|入場（料）|Admission is free for children.|子どもは入場無料です。
+exhibition|展示会|The exhibition opens on Monday.|展示会は月曜日に始まります。
+attendee|参加者|All attendees will get a gift.|参加者全員にプレゼントがあります。
+participate|参加する|Many people participated in the event.|たくさんの人がイベントに参加しました。
+keynote|基調講演（メインの話）|The keynote speech was great.|メインの講演はすばらしかった。
+lecture|講義|I attended a lecture on history.|歴史の講義に出ました。
+session|（集まりの）回・部|The morning session starts at 9.|午前の部は9時に始まります。
+reception|受付・歓迎会|There is a reception after the meeting.|会議のあとに歓迎会があります。
+complimentary|無料サービスの|Breakfast is complimentary.|朝食は無料サービスです。
+vacancy|空室・欠員|Do you have any vacancies?|空いている部屋はありますか。
+check in|チェックインする|You can check in at 3 p.m.|午後3時にチェックインできます。
+warranty|保証|The warranty lasts one year.|保証は1年間です。
+manual|説明書|Read the manual first.|まず説明書を読んで。
+instructions|指示・使い方|Follow the instructions.|指示にしたがってください。
+subscription|定期購読・サブスク|I canceled my subscription.|定期購読をやめました。
+renew|更新する|Please renew your membership.|会員を更新してください。
+membership|会員であること|Membership costs 30 dollars a year.|会員費は年30ドルです。
+expire|期限が切れる|My passport expires next month.|パスポートの期限は来月切れます。
+valid|有効な|This ticket is valid for one day.|このチケットは1日有効です。
+fee|料金・手数料|There is no fee.|手数料はかかりません。
+payment|支払い|Payment is due on Friday.|支払いは金曜日までです。
+balance|残高・バランス|Check your account balance.|口座の残高を確認してください。
+temporary|一時的な|This is a temporary office.|ここは一時的な事務所です。
+permanent|ずっと続く・正式な|She got a permanent job.|彼女は正社員の仕事につきました。
+candidate|候補者|There are three candidates.|候補者が3人います。
+employer|やとい主・会社|My employer pays for training.|会社が研修代を出してくれます。
+personnel|人事（部）|Talk to personnel about holidays.|休みのことは人事部に相談して。`,
+G:[`The manager asked us ___ the document carefully.|review;to review;reviewing;reviewed|1|ask 人 to 〜 ＝「人に〜するようにたのむ」。`,
+`The room ___ for the meeting now.|is preparing;is being prepared;prepares;prepared|1|部屋は自分で準備しない＝「準備されている」。いま進行中なら is being ＋ 過去分詞。`,
+`Neither the manager ___ the staff knew the news.|or;nor;and;but|1|neither A nor B ＝「AもBも〜ない」。`,
+`Sales have increased ___ the new ad started.|since;for;during;by|0|have ＋ 過去分詞 と「〜からずっと」は since。`,
+`Please let me know ___ you have any questions.|if;unless;that;what|0|if ＝「もし〜なら」。質問があったら教えてね、という文。`,
+`The new product is ___ popular than the old one.|very;much;more;most|2|長いことば（popular）のくらべる形は more 〜 than。`,
+`The office will be closed ___ Monday.|on;in;at;for|0|曜日や日付の前は on。`,
+`The training session was ___ useful.|extreme;extremely;extremity;more extreme|1|形容詞（useful）を強めるのは -ly のことば。`,
+`Ms. Sato, ___ joined us last year, is our new leader.|who;which;whose;whom|0|人（Ms. Sato）を説明して、そのあとに動詞（joined）が続くので who。`,
+`We look forward to ___ you at the event.|see;seeing;saw;be seen|1|look forward to 〜ing ＝「〜を楽しみにしている」。to のあとでも 〜ing！`],
+R:[`Would you prefer a window or an aisle seat?|A window seat, please.;Yes, I would.;I'll see it.|まど側と通路側、どちらの席がいい？`,
+`Why was the conference postponed?|The speaker got sick.;Next month.;In the conference room.|どうして会議は延期になったの？`,
+`Aren't you coming to the training session?|I have to meet a client.;Training is useful.;The session room.|研修に来ないの？`,
+`How about meeting on Tuesday?|Tuesday works for me.;It's about the meeting.;I met him.|火曜日に会うのはどう？`,
+`Who approved the budget?|The finance director did.;About 5,000 dollars.;Yes, I approve.|予算を通したのはだれ？`,
+`The printer isn't working again.|I'll call the repair service.;Print two copies.;He's working late.|プリンターがまた動かない。`]}
+];
+const EST=[180,250,320,390,450,510];
+STEPS.forEach((s,i)=>{const n=i+1;s.n=n;
+ s.words=s.W.trim().split('\n').map(l=>{const[en,ja,ex,exja]=l.split('|');return{en,ja,ex,exja,s:n,k:n+'-'+en}});
+ s.gram=s.G.map((l,j)=>{const[q,c,a,e]=l.split('|');return{q,c:c.split(';'),a:+a,e,s:n,k:'g'+n+'-'+j}});
+ s.resp=s.R.map((l,j)=>{const[q,c,ja]=l.split('|');return{q,c:c.split(';'),ja,s:n,k:'r'+n+'-'+j}});
+});
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ds(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ds(d)};
+const IV=[0,1,2,4,7,14,30];
+const SPK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18.5 6a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+
+const KEY='eigo-road-500';
+const fresh=()=>({v:1,step:1,words:{},done:{},days:{},mocks:[],name:'',rate:0.85});
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||S.v!==1)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* よみあげ */
+const hasTTS='speechSynthesis' in window;
+let voice=null,vW=null,vM=null;
+const FEM=/Samantha|Karen|Moira|Tessa|Victoria|Allison|Ava|Susan|Zira|Jenny|Aria|Female|Google US English|Serena|Nicky/i,MAL=/Alex|Daniel|Fred|Tom|Aaron|David|Mark|Guy|Arthur|Rishi|Male|Google UK English Male|Evan|Nathan/i;
+const pickVoice=()=>{if(!hasTTS)return;const vs=speechSynthesis.getVoices();const en=vs.filter(v=>/^en/i.test(v.lang));const us=en.filter(v=>/en[-_]US/i.test(v.lang));
+ voice=us.find(v=>/Samantha|Google|Natural|Aria|Jenny/i.test(v.name))||us[0]||en[0]||null;
+ vW=us.find(v=>FEM.test(v.name))||en.find(v=>FEM.test(v.name))||voice;
+ vM=us.find(v=>MAL.test(v.name)&&!FEM.test(v.name))||en.find(v=>MAL.test(v.name)&&!FEM.test(v.name))||voice};
+if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+const utter=(t,who)=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';const v=who==='w'?vW:who==='m'?vM:voice;if(v)u.voice=v;u.rate=+S.rate||0.85;
+ if(vW===vM&&who)u.pitch=who==='w'?1.3:who==='m'?0.75:1;return u};
+const say=t=>{if(!hasTTS)return;try{speechSynthesis.cancel();speechSynthesis.speak(utter(t))}catch(e){}};
+const sayList=seq=>{if(!hasTTS)return;try{speechSynthesis.cancel();seq.forEach(x=>speechSynthesis.speak(utter(x.t,x.who)))}catch(e){}};
+
+/* しんちょく */
+const box=w=>(S.words[w.k]||{}).b||0;
+const mastery=n=>{const s=STEPS[n-1];const d=a=>(a||[]).filter(x=>S.done[x.k]).length;const m=s.words.filter(w=>box(w)>=2).length+d(s.gram)+d(s.resp)+d(s.pics)+d(s.talks);return m/(s.words.length+s.gram.length+s.resp.length+(s.pics||[]).length+(s.talks||[]).length)};
+const markWord=(w,ok)=>{const r=S.words[w.k]||{b:0,d:today()};r.b=ok?Math.min(r.b+1,6):1;r.d=addDays(ok?IV[r.b]:1);S.words[w.k]=r};
+const checkUnlock=()=>{let up=0;while(S.step<5&&mastery(S.step)>=0.8){S.step++;up=S.step}return up};
+const streak=()=>{let n=0;const d=new Date();if(!S.days[ds(d)])d.setDate(d.getDate()-1);while(S.days[ds(d)]){n++;d.setDate(d.getDate()-1)}return n};
+const prefer=(arr,done)=>shuffle(arr).sort((a,b)=>(done(a)?1:0)-(done(b)?1:0));
+
+/* もんだい */
+const optsOf=(correct,pool)=>{const others=shuffle([...new Set(pool)].filter(x=>x!==correct)).slice(0,3);const c=shuffle([correct,...others]);return{choices:c,ans:c.indexOf(correct)}};
+const wExplain=w=>`<b class="en">${esc(w.en)}</b> ＝ ${esc(w.ja)}<span class="ex"><span class="en">${esc(w.ex)}</span><br>${esc(w.exja)}</span><button class="btn sub" data-say="${esc(w.ex)}" style="margin-top:8px">例文をきく</button>`;
+const stepWords=w=>STEPS[w.s-1].words;
+const qEnJa=w=>({tag:'たんご',prompt:`<div class="big">${esc(w.en)}</div><p class="muted">いみはどれ？</p>`,say:w.en,auto:1,...optsOf(w.ja,stepWords(w).map(x=>x.ja)),explain:wExplain(w),mark:ok=>markWord(w,ok),s:w.s});
+const qJaEn=w=>({tag:'たんご',prompt:`<div class="jbig">${esc(w.ja)}</div><p class="muted">英語でいうと？</p>`,say:null,...optsOf(w.en,stepWords(w).map(x=>x.en)),en:1,explain:wExplain(w),mark:ok=>markWord(w,ok),after:w.en,s:w.s});
+const qLW=w=>({tag:'リスニング',prompt:`<p>きいて、いみをえらぼう</p>`,say:w.en,auto:1,big:1,...optsOf(w.ja,stepWords(w).map(x=>x.ja)),explain:wExplain(w),mark:ok=>markWord(w,ok),s:w.s});
+const qLS=w=>({tag:'リスニング',prompt:`<p>英語の文をきいて、いみをえらぼう</p>`,say:w.ex,auto:1,big:1,...optsOf(w.exja,stepWords(w).map(x=>x.exja)),explain:wExplain(w),s:w.s});
+const qResp=r=>{const c=shuffle(r.c);return{tag:'リスニング（へんじ）',prompt:`<p>しつもんをきいて、いちばん合う へんじをえらぼう</p>`,say:r.q,auto:1,big:1,choices:c,ans:c.indexOf(r.c[0]),en:1,explain:`<span class="en"><b>${esc(r.q)}</b></span><br>（${esc(r.ja)}）<span class="ex">こたえ：<span class="en">${esc(r.c[0])}</span></span><span class="ex muted">にた音のことばや、しつもんとかみ合わない返事は ひっかけだよ。</span>`,mark:ok=>{S.done[r.k]=ok?1:0},s:r.s}};
+const qGram=g=>({tag:'ぶんぽう',prompt:`<div class="sent">${esc(g.q).replace('___','<u></u>')}</div><p class="muted">あなに入るのは？</p>`,say:null,choices:g.c,ans:g.a,en:1,explain:`<span class="en"><b>${esc(g.q.replace('___',g.c[g.a]))}</b></span><span class="ex">${esc(g.e)}</span>`,mark:ok=>{S.done[g.k]=ok?1:0},after:g.q.replace('___',g.c[g.a]),s:g.s});
+
+
+/* ===== 絵（Part1風）のための かんたんな絵の部品 ===== */
+const SK='#f2c9a0',INK='#33405e';
+const bgIn=()=>`<rect width="320" height="200" fill="#f7f0e1"/><rect y="150" width="320" height="50" fill="#dccaa8"/>`;
+const bgOut=(road)=>`<rect width="320" height="200" fill="#cfe8ff"/><rect y="160" width="320" height="40" fill="#a9d48b"/>${road?'<rect y="168" width="320" height="26" fill="#8a909c"/><path d="M0 181h320" stroke="#fff" stroke-width="2" stroke-dasharray="14 10"/>':''}`;
+function person(o){
+ const {x,dir=1,c='#2563d6',pose='stand',arm='down',item='',base=172,hair='#3a2a1a',other='down'}=o;
+ let hipY,top,legs;
+ if(pose==='sit'){hipY=base-38;top=hipY-36;legs=`<path d="M${x} ${hipY} h${dir*20} v34"/>`}
+ else{hipY=base-34;top=hipY-38;legs=pose==='walk'?`<path d="M${x} ${hipY} L${x-dir*11} ${base}"/><path d="M${x} ${hipY} L${x+dir*12} ${base}"/>`:`<path d="M${x-4} ${hipY} L${x-6} ${base}"/><path d="M${x+4} ${hipY} L${x+6} ${base}"/>`}
+ const H={down:[x+dir*10,hipY-2],fwd:[x+dir*24,top+18],up:[x+dir*16,top-18],phone:[x+dir*9,top-12],hold:[x+dir*18,top+22],point:[x+dir*34,top-2],shake:[x+dir*22,top+20],water:[x+dir*24,top+16]};
+ const [hx,hy]=H[arm]||H.down;const [ox,oy]=other==='hold'?[x+dir*18,top+24]:[x-dir*9,hipY-2];
+ const it={
+  book:`<rect x="${hx-9}" y="${hy-11}" width="18" height="13" rx="2" fill="#e8453a"/><path d="M${hx} ${hy-11}v13" stroke="#fff"/>`,
+  phone:`<rect x="${hx-3}" y="${hy-6}" width="7" height="12" rx="2" fill="#222"/>`,
+  box:`<rect x="${hx-15}" y="${hy-16}" width="30" height="24" fill="#c8955b" stroke="#8a6234" stroke-width="2"/><path d="M${hx-15} ${hy-8}h30" stroke="#8a6234"/>`,
+  cup:`<rect x="${hx-5}" y="${hy-10}" width="11" height="12" rx="2" fill="#fff" stroke="#666" stroke-width="1.5"/><path d="M${hx-2} ${hy-14}q3-4 0-7" stroke="#bbb" fill="none"/>`,
+  umbrella:`<path d="M${hx} ${hy}V${hy-48}" stroke="#555" stroke-width="2"/><path d="M${hx-34} ${hy-46}Q${hx} ${hy-86} ${hx+34} ${hy-46}Z" fill="#e8453a"/>`,
+  bag:`<path d="M${hx-3} ${hy}q3-8 6 0" stroke="#5b3fb5" stroke-width="2" fill="none"/><rect x="${hx-8}" y="${hy}" width="16" height="16" rx="3" fill="#8a5cf6"/>`,
+  can:`<rect x="${hx-2}" y="${hy-6}" width="18" height="14" rx="3" fill="#2f9e6e"/><path d="M${hx+16} ${hy-2}l14-8" stroke="#2f9e6e" stroke-width="3"/><path d="M${hx+31} ${hy-6}l3 6M${hx+34} ${hy-8}l4 7M${hx+28} ${hy-4}l2 7" stroke="#5aa9ff" stroke-width="2"/>`,
+  paper:`<rect x="${hx-8}" y="${hy-14}" width="16" height="20" fill="#fff" stroke="#999"/><path d="M${hx-5} ${hy-9}h10M${hx-5} ${hy-5}h10M${hx-5} ${hy-1}h7" stroke="#999"/>`
+ }[item]||'';
+ return `<g stroke-linecap="round" stroke-linejoin="round"><g stroke="${INK}" stroke-width="6" fill="none">${legs}</g>
+ <path d="M${x} ${top+8}L${ox} ${oy}" stroke="${c}" stroke-width="6"/>
+ <rect x="${x-11}" y="${top}" width="22" height="${hipY-top+2}" rx="9" fill="${c}"/>
+ <circle cx="${x}" cy="${top-12}" r="11" fill="${SK}"/><path d="M${x-11} ${top-13}a11 11 0 0 1 22 0q-11-6-22 0Z" fill="${hair}"/>
+ <path d="M${x} ${top+8}L${hx} ${hy}" stroke="${c}" stroke-width="6"/><circle cx="${hx}" cy="${hy}" r="3.5" fill="${SK}"/>${it}</g>`;
+}
+const chair=(x,dir=1,base=172)=>`<g fill="#7a5638"><rect x="${x-16}" y="${base-40}" width="32" height="5"/><rect x="${x-14}" y="${base-36}" width="4" height="36"/><rect x="${x+10}" y="${base-36}" width="4" height="36"/><rect x="${x-dir*16-2}" y="${base-80}" width="5" height="44"/></g>`;
+const desk=(x,w,base=172,col='#9b6b43')=>`<g fill="${col}"><rect x="${x}" y="${base-64}" width="${w}" height="7"/><rect x="${x+4}" y="${base-58}" width="5" height="58"/><rect x="${x+w-9}" y="${base-58}" width="5" height="58"/></g>`;
+const laptop=(x,y,open=1)=>`<g><rect x="${x-18}" y="${y-3}" width="36" height="4" fill="#666"/>${open?`<rect x="${x-15}" y="${y-27}" width="30" height="24" rx="2" fill="#444"/><rect x="${x-12}" y="${y-24}" width="24" height="18" fill="#8fd3ff"/>`:''}</g>`;
+const bench=(x,w)=>`<g fill="#a0703f"><rect x="${x}" y="${132}" width="${w}" height="6"/><rect x="${x}" y="${112}" width="${w}" height="5"/><rect x="${x+6}" y="138" width="5" height="32"/><rect x="${x+w-11}" y="138" width="5" height="32"/></g>`;
+const tree=(x,s=1)=>`<g><rect x="${x-6*s}" y="${170-70*s}" width="${12*s}" height="${70*s}" fill="#8a5a33"/><circle cx="${x}" cy="${170-86*s}" r="${30*s}" fill="#3f9b52"/><circle cx="${x-22*s}" cy="${170-70*s}" r="${20*s}" fill="#4caf5f"/><circle cx="${x+22*s}" cy="${170-72*s}" r="${21*s}" fill="#4caf5f"/></g>`;
+const bus=x=>`<g><rect x="${x}" y="108" width="150" height="58" rx="10" fill="#f5b700"/><rect x="${x+8}" y="116" width="134" height="20" rx="3" fill="#cfefff"/><path d="M${x+42} 116v20M${x+76} 116v20M${x+110} 116v20" stroke="#f5b700" stroke-width="4"/><text x="${x+75}" y="155" font-size="14" font-weight="700" text-anchor="middle" fill="#7a5600" font-family="sans-serif">BUS</text><circle cx="${x+30}" cy="168" r="11" fill="#333"/><circle cx="${x+120}" cy="168" r="11" fill="#333"/></g>`;
+const car=(x,col)=>`<g><rect x="${x}" y="150" width="62" height="18" rx="6" fill="${col}"/><path d="M${x+12} 150l8-14h22l8 14Z" fill="${col}"/><path d="M${x+18} 148l5-9h16l5 9Z" fill="#cfefff"/><circle cx="${x+15}" cy="169" r="7" fill="#333"/><circle cx="${x+47}" cy="169" r="7" fill="#333"/></g>`;
+const bike=(x,base=172)=>`<g fill="none" stroke="#333" stroke-width="3"><circle cx="${x-22}" cy="${base-14}" r="14"/><circle cx="${x+22}" cy="${base-14}" r="14"/><path d="M${x-22} ${base-14}L${x-4} ${base-40}L${x+14} ${base-40}L${x+22} ${base-14}M${x-4} ${base-40}L${x} ${base-14}L${x-22} ${base-14}M${x+14} ${base-40}l2-8" stroke="#2563d6"/><path d="M${x-10} ${base-42}h12" stroke-width="4"/></g>`;
+const shelf=(x)=>`<g><rect x="${x}" y="50" width="70" height="120" fill="#b88454"/><rect x="${x+5}" y="56" width="60" height="32" fill="#7a5638"/><rect x="${x+5}" y="94" width="60" height="32" fill="#7a5638"/><rect x="${x+5}" y="132" width="60" height="32" fill="#7a5638"/>${[0,1,2].map(r=>[0,1,2,3,4].map(i=>`<rect x="${x+8+i*11}" y="${60+r*38}" width="8" height="28" fill="${['#e8453a','#2563d6','#f5b700','#2f9e6e','#8a5cf6'][(i+r)%5]}"/>`).join('')).join('')}</g>`;
+const clock=(x,y)=>`<g><circle cx="${x}" cy="${y}" r="18" fill="#fff" stroke="#333" stroke-width="3"/><path d="M${x} ${y}V${y-12}M${x} ${y}H${x+9}" stroke="#333" stroke-width="2.5" stroke-linecap="round"/></g>`;
+const win=(x,y,w,h)=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#cfe8ff" stroke="#fff" stroke-width="5"/><path d="M${x+w/2} ${y}v${h}M${x} ${y+h/2}h${w}" stroke="#fff" stroke-width="4"/></g>`;
+const plant=(x,base=150,s=1)=>`<g><path d="M${x} ${base-18*s}q-14-22-4-36q8 14 4 36M${x} ${base-18*s}q14-24 6-38q-10 14-6 38M${x} ${base-18*s}q-2-26 0-40" fill="#3f9b52" stroke="#2f7d40"/><path d="M${x-12*s} ${base-20*s}h${24*s}l-4 ${20*s}h-${16*s}Z" fill="#c4653a"/></g>`;
+const counter=(x,w)=>`<g><rect x="${x}" y="110" width="${w}" height="62" fill="#5b6f9e"/><rect x="${x-4}" y="104" width="${w+8}" height="8" fill="#3f4f78"/></g>`;
+const stairs=(x)=>`<g fill="#c9b89a" stroke="#a8956f">${[0,1,2,3,4,5].map(i=>`<rect x="${x+i*26}" y="${150-i*22}" width="${160-i*26}" height="22"/>`).join('')}</g>`;
+const cart=(x)=>`<g fill="none" stroke="#555" stroke-width="3"><path d="M${x} 112h10l8 40h44l8-30H${x+20}"/><path d="M${x+20} 130h56M${x+24} 141h48"/><circle cx="${x+30}" cy="164" r="6" fill="#555"/><circle cx="${x+66}" cy="164" r="6" fill="#555"/><path d="M${x+28} 152v6M${x+64} 152v6"/></g>`;
+const ladder=(x)=>`<g stroke="#b07a2a" stroke-width="5" stroke-linecap="round"><path d="M${x-18} 172L${x-8} 60M${x+18} 172L${x+8} 60"/>${[0,1,2,3,4].map(i=>`<path d="M${x-16+i*2} ${150-i*22}H${x+16-i*2}" stroke-width="4"/>`).join('')}</g>`;
+const truck=(x)=>`<g><rect x="${x}" y="80" width="120" height="78" fill="#e9eef7" stroke="#8a95ab" stroke-width="2"/><rect x="${x+120}" y="108" width="46" height="50" rx="6" fill="#2563d6"/><rect x="${x+128}" y="114" width="26" height="18" fill="#cfefff"/><circle cx="${x+30}" cy="162" r="11" fill="#333"/><circle cx="${x+140}" cy="162" r="11" fill="#333"/><rect x="${x+8}" y="124" width="28" height="24" fill="#c8955b" stroke="#8a6234" stroke-width="2"/><rect x="${x+40}" y="124" width="28" height="24" fill="#c8955b" stroke="#8a6234" stroke-width="2"/><rect x="${x+24}" y="98" width="28" height="24" fill="#c8955b" stroke="#8a6234" stroke-width="2"/></g>`;
+const board=(x,y)=>`<g><rect x="${x}" y="${y}" width="110" height="74" fill="#fff" stroke="#555" stroke-width="3"/><rect x="${x+16}" y="${y+46}" width="14" height="20" fill="#2563d6"/><rect x="${x+40}" y="${y+34}" width="14" height="32" fill="#2563d6"/><rect x="${x+64}" y="${y+22}" width="14" height="44" fill="#e8453a"/><path d="M${x+10} ${y+66}h90" stroke="#555" stroke-width="2"/></g>`;
+const train=(x)=>`<g><rect x="${x}" y="70" width="320" height="70" rx="12" fill="#e8eef8" stroke="#6b7a99" stroke-width="2"/><rect x="${x}" y="122" width="320" height="8" fill="#2f9e6e"/>${[0,1,2,3,4].map(i=>`<rect x="${x+14+i*62}" y="82" width="44" height="28" rx="4" fill="#8fd3ff"/>`).join('')}</g>`;
+const plane=(x,y)=>`<g fill="#fff" stroke="#8a95ab" stroke-width="2"><path d="M${x-50} ${y}q0-8 10-8h70l18-16h8l-8 18q8 2 8 6t-8 6h-88q-10 0-10-6Z"/><path d="M${x-4} ${y}l-16 22h10l26-22Z"/></g>`;
+const rain=()=>Array.from({length:22},(_,i)=>`<path d="M${(i*53)%310+6} ${(i*37)%140+6}l-4 10" stroke="#5aa9ff" stroke-width="2"/>`).join('');
+const sun=(x,y)=>`<circle cx="${x}" cy="${y}" r="18" fill="#ffc928"/>`;
+const boxes=(x,base=172)=>`<g fill="#c8955b" stroke="#8a6234" stroke-width="2"><rect x="${x}" y="${base-30}" width="40" height="30"/><rect x="${x+42}" y="${base-30}" width="40" height="30"/><rect x="${x+20}" y="${base-60}" width="40" height="30"/></g>`;
+const svgw=s=>`<svg viewBox="0 0 320 200" role="img" aria-label="もんだいの絵">${s}</svg>`;
+
+/* ステップごとの 写真問題（cの1つめが正解）と 会話問題 */
+const EXTRA=[
+{P:[
+ {f:()=>bgOut()+tree(60)+bench(140,90)+person({x:175,pose:'sit',base:170,arm:'hold',item:'book',c:'#2f9e6e'}),c:['A man is reading a book.','A man is riding a bike.','A man is eating lunch.','A man is closing a door.'],ja:'男の人が本を読んでいる。'},
+ {f:()=>bgOut()+rain()+person({x:160,pose:'walk',arm:'up',item:'umbrella',c:'#e8453a',hair:'#5a3a1a'}),c:['A woman is holding an umbrella.','A woman is swimming.','The sun is shining.','A woman is sitting on a chair.'],ja:'女の人がかさを持っている。'},
+ {f:()=>bgOut(1)+sun(270,40)+bike(160,180)+person({x:158,pose:'sit',base:176,arm:'fwd',c:'#2563d6'}),c:['A boy is riding a bike.','A boy is reading a book.','A boy is sleeping.','A boy is driving a bus.'],ja:'男の子が自転車に乗っている。'},
+ {f:()=>bgIn()+win(40,40,80,60)+clock(220,60)+desk(170,110),c:['The clock is on the wall.','The clock is on the desk.','There is a cat on the desk.','The clock is under the chair.'],ja:'時計はかべにかかっている。'},
+ {f:()=>bgIn()+win(210,30,80,60)+desk(80,120)+chair(120,1)+person({x:120,pose:'sit',arm:'phone',item:'cup',c:'#8a5cf6',hair:'#5a3a1a'}),c:['A woman is drinking something.','A woman is writing a letter.','A woman is standing at the door.','A woman is washing a car.'],ja:'女の人が何かを飲んでいる。'},
+ {f:()=>bgOut(1)+tree(290,.8)+bus(30)+person({x:210,dir:-1,c:'#e8453a',base:166})+person({x:240,dir:-1,c:'#2f9e6e',base:166}),c:['A bus is on the street.','A train is at the station.','People are swimming.','A bike is on the bus.'],ja:'バスが通りにいる。'}],
+T:[
+ {L:[['w',"Hi, Ken. Where are you going?"],['m',"I'm going to the library."],['w',"Can I come with you?"],['m',"Sure!"]],q:'ケンはどこへ行く？',c:['図書館','駅','病院','公園'],pt:'「library（図書館）」と言っているよ。'},
+ {L:[['m',"What do you want for lunch?"],['w',"I want a sandwich."],['m',"OK. I'll have pizza."]],q:'女の人はお昼に何を食べたい？',c:['サンドイッチ','ピザ','ラーメン','サラダ'],pt:'ピザは男の人。女の人は「sandwich」。'},
+ {L:[['w',"Is it raining outside?"],['m',"Yes, it is. Take your umbrella."],['w',"Thank you."]],q:'外の天気は？',c:['雨','晴れ','雪','くもり'],pt:'「Is it raining?」「Yes」なので雨。'},
+ {L:[['m',"Excuse me. How much is this cap?"],['w',"It's ten dollars."],['m',"OK. I'll take it."]],q:'ぼうしはいくら？',c:['10ドル','2ドル','20ドル','100ドル'],pt:'「ten dollars」＝10ドル。'}]},
+{P:[
+ {f:()=>bgIn()+person({x:150,pose:'walk',arm:'hold',item:'box',other:'hold',c:'#2563d6'}),c:['A man is carrying a box.','A man is opening a window.','A man is buying shoes.','A man is sitting in a car.'],ja:'男の人が箱を運んでいる。'},
+ {f:()=>bgIn()+desk(110,130)+laptop(200,108)+chair(150,1)+person({x:150,pose:'sit',arm:'phone',item:'phone',c:'#e8453a',hair:'#5a3a1a'}),c:['A woman is talking on the phone.','A woman is playing tennis.','A woman is cooking dinner.','A woman is sleeping at her desk.'],ja:'女の人が電話で話している。'},
+ {f:()=>bgIn()+shelf(166)+person({x:146,arm:'up',item:'book',c:'#2f9e6e'}),c:['A man is taking a book from the shelf.','A man is cleaning the floor.','The shelf is empty.','A man is writing on the board.'],ja:'男の人がたなから本を取っている。'},
+ {f:()=>bgOut()+tree(40,.9)+person({x:140,pose:'walk',arm:'down',item:'bag',c:'#8a5cf6',hair:'#5a3a1a'})+person({x:190,pose:'walk',arm:'down',item:'bag',c:'#2563d6'}),c:['Two people are walking.','Two people are sitting on a bench.','Two people are swimming.','Two people are eating.'],ja:'2人が歩いている。'},
+ {f:()=>bgOut()+sun(40,40)+plane(170,60)+tree(80,.7)+tree(250,.8),c:['A plane is in the sky.','A plane is at the gate.','A boat is on the water.','A car is in the sky.'],ja:'飛行機が空を飛んでいる。'},
+ {f:()=>bgIn()+desk(110,140)+laptop(190,108)+chair(160,-1)+person({x:160,dir:1,pose:'sit',arm:'fwd',c:'#2563d6'}),c:['A man is using a computer.','A man is fixing a bike.','A man is drinking water.','A man is standing outside.'],ja:'男の人がコンピューターを使っている。'}],
+T:[
+ {L:[['w',"What time does the train leave?"],['m',"At three fifteen."],['w',"Oh, we have only ten minutes. Let's hurry."]],q:'電車は何時に出る？',c:['3時15分','3時50分','10時','2時15分'],pt:'「three fifteen」＝3時15分。fifteen(15)とfifty(50)の聞き分けに注意。'},
+ {L:[['m',"Can I borrow your dictionary?"],['w',"Sorry, I left it at home."],['m',"That's OK. I'll ask Yuki."]],q:'男の人はこのあとだれに聞く？',c:['ユキ','先生','お母さん','店の人'],pt:'さいごに「I\'ll ask Yuki.」と言っているよ。'},
+ {L:[['w',"How was your trip to Kyoto?"],['m',"It was great. I visited many temples."],['w',"Did you take pictures?"],['m',"Yes, a lot!"]],q:'男の人は京都で何をした？',c:['お寺をたくさん見た','海で泳いだ','買い物だけした','友だちの家にとまった'],pt:'「visited many temples（お寺をたくさんたずねた）」。'},
+ {L:[['m',"Our club practice is canceled today."],['w',"Why?"],['m',"The coach is sick."],['w',"Oh, that's too bad."]],q:'練習が中止になった理由は？',c:['コーチが病気だから','雨がふっているから','体育館がしまっているから','テストがあるから'],pt:'「The coach is sick.」＝コーチが病気。'}]},
+{P:[
+ {f:()=>bgIn()+person({x:215,dir:-1,c:'#2f9e6e',arm:'fwd',item:'paper'})+counter(150,130)+person({x:110,arm:'fwd',c:'#e8453a',hair:'#5a3a1a'}),c:['A customer is standing at the counter.','The store is closed.','A woman is driving a car.','The counter is outside.'],ja:'お客さんがカウンターのところに立っている。'},
+ {f:()=>bgIn()+win(30,30,70,56)+boxes(140),c:['Some boxes are stacked on the floor.','The boxes are on a truck.','A man is opening a box.','The boxes are on the shelf.'],ja:'箱がゆかに積み重ねてある。'},
+ {f:()=>bgIn()+stairs(110)+person({x:196,base:106,pose:'walk',c:'#8a5cf6',hair:'#5a3a1a',arm:'down',item:'bag'}),c:['A woman is walking up the stairs.','A woman is taking the elevator.','A woman is sitting on the stairs.','A woman is getting into a car.'],ja:'女の人が階段を上っている。'},
+ {f:()=>bgIn()+desk(70,180,172,'#7a5638')+chair(100,1)+chair(220,-1)+person({x:100,pose:'sit',arm:'fwd',item:'paper',c:'#2563d6'})+person({x:220,dir:-1,pose:'sit',arm:'fwd',item:'cup',c:'#e8453a',hair:'#5a3a1a'}),c:['People are sitting at a table.','People are standing in line.','A man is giving a speech outside.','The table is empty.'],ja:'人々がテーブルについている。'},
+ {f:()=>bgOut(1)+car(10,'#e8453a')+car(90,'#2563d6')+car(170,'#2f9e6e')+car(250,'#f5b700'),c:['Cars are parked in a row.','A car is being washed.','The parking lot is empty.','A bus is leaving.'],ja:'車が1列にとめてある。'},
+ {f:()=>bgIn()+win(110,30,110,80)+plant(130,150)+plant(165,150)+plant(200,150)+`<rect x="100" y="148" width="130" height="6" fill="#9b6b43"/>`,c:['There are plants by the window.','The window is broken.','Someone is watering the plants.','The plants are outside on the street.'],ja:'まどのそばに植物がある。'}],
+T:[
+ {L:[['w',"Hello. I'd like to reserve a table for four."],['m',"Sure. What time?"],['w',"Seven o'clock, please."],['m',"OK. See you then."]],q:'女の人は何人分の席を予約した？',c:['4人','2人','7人','10人'],pt:'「a table for four」＝4人分の席。7はじこく。'},
+ {L:[['m',"The printer isn't working."],['w',"Did you check the paper?"],['m',"Yes, there's paper."],['w',"Then let's call the repair service."]],q:'2人はこのあと何をする？',c:['修理の人に電話する','新しい紙を買う','プリンターをすてる','家に帰る'],pt:'「call the repair service（修理に電話しよう）」。'},
+ {L:[['w',"Did you receive my email?"],['m',"No, I didn't."],['w',"I'll send it again."],['m',"Thanks."]],q:'女の人はこのあと何をする？',c:['メールをもう一度送る','電話をかける','手紙を書く','会いに行く'],pt:'「I\'ll send it again.」＝もう一度送るね。'},
+ {L:[['m',"Where is the meeting today?"],['w',"It's in Room 5 on the third floor."],['m',"Is it at two?"],['w',"No, at three."]],q:'会議は何時から？',c:['3時','2時','5時','1時'],pt:'2時？ときかれて「No, at three.」。5は部屋の番号。'}]},
+{P:[
+ {f:()=>bgIn()+win(30,30,70,56)+desk(130,130)+laptop(195,108)+chair(170,-1),c:['A laptop is on the desk.','Someone is typing on a laptop.','A man is sitting in the chair.','The desk is being moved.'],ja:'ノートパソコンがつくえの上にある。'},
+ {f:()=>bgIn()+ladder(160)+person({x:160,base:106,arm:'up',c:'#f5b700',hair:'#3a2a1a'}),c:['A man is standing on a ladder.','A man is climbing a tree.','A man is painting a car.','A ladder is lying on the ground.'],ja:'男の人がはしごの上に立っている。'},
+ {f:()=>bgIn()+cart(150)+person({x:130,pose:'walk',arm:'fwd',c:'#e8453a',hair:'#5a3a1a'}),c:['A woman is pushing a cart.','A woman is pulling a door.','A woman is paying at the counter.','The cart is full of water.'],ja:'女の人がカートをおしている。'},
+ {f:()=>bgOut()+tree(120,1.1)+bench(140,100),c:['A bench is under a tree.','People are sitting on the bench.','A tree is being cut down.','The bench is being painted.'],ja:'木の下にベンチがある。'},
+ {f:()=>bgIn()+person({x:130,arm:'shake',c:'#2563d6'})+person({x:174,dir:-1,arm:'shake',c:'#e8453a',hair:'#5a3a1a'}),c:['Two people are shaking hands.','Two people are sitting down.','One person is holding a cup.','They are swimming together.'],ja:'2人があく手している。'},
+ {f:()=>bgOut()+`<rect x="0" y="60" width="320" height="100" fill="#d9a77e"/>`+bike(70)+bike(160)+bike(250),c:['Some bicycles are parked.','Someone is riding a bicycle.','The bicycles are being repaired.','There are no bicycles.'],ja:'自転車がとめてある。'}],
+T:[
+ {L:[['w',"Hi. I bought this lamp yesterday, but it doesn't work."],['m',"I'm sorry. Would you like a refund or a new one?"],['w',"A new one, please."]],q:'What does the woman want?',qja:'女の人は何がほしい？',c:['A new lamp','A refund','A different color','A discount'],pt:'返金（refund）か新しいものか聞かれて「A new one」。'},
+ {L:[['m',"Hello, this is Tom from ABC Office Supplies. Your order will arrive late."],['w',"Oh. When will it arrive?"],['m',"On Thursday."],['w',"OK. Thank you for calling."]],q:'When will the order arrive?',qja:'注文の品はいつとどく？',c:['On Thursday','Today','On Monday','Next month'],pt:'「On Thursday（木曜日）」。'},
+ {L:[['w',"The train is delayed because of the snow."],['m',"Really? Then I'll be late for the meeting."],['w',"You should call your manager."]],q:'What does the woman suggest?',qja:'女の人は何をすすめている？',c:['Calling the manager','Taking a taxi','Canceling the meeting','Waiting at home'],pt:'「You should call your manager.」＝上司に電話したら？'},
+ {L:[['m',"Are you coming to the training session tomorrow?"],['w',"I can't. I have an interview with a job applicant."],['m',"OK. I'll give you the handout later."]],q:"Why can't the woman go to the session?",qja:'女の人はなぜ研修に行けない？',c:['She has an interview.','She is sick.','She is on vacation.','She has a flight.'],pt:'「I have an interview」＝面接がある。'}]},
+{P:[
+ {f:()=>bgIn()+board(180,40)+person({x:160,arm:'point',c:'#8a5cf6',hair:'#5a3a1a'})+chair(60,-1)+person({x:60,pose:'sit',dir:1,c:'#2563d6'})+chair(105,-1)+person({x:105,pose:'sit',dir:1,c:'#2f9e6e'}),c:['A woman is giving a presentation.','Everyone is leaving the room.','The board is being cleaned.','A woman is sitting at a desk.'],ja:'女の人が発表をしている。'},
+ {f:()=>bgOut(1)+truck(20)+person({x:240,dir:-1,pose:'walk',arm:'hold',other:'hold',item:'box',c:'#f5b700'}),c:['Boxes are being loaded onto a truck.','The truck is parked in a garage.','A man is driving the truck.','The boxes are being opened.'],ja:'箱がトラックに積みこまれている。'},
+ {f:()=>bgIn()+[60,120,180,240].map(x=>chair(x,1)).join('')+[90,150,210,270].map(x=>chair(x,1,196)).join('').replace(/<g fill="#7a5638">/g,'<g fill="#7a5638" opacity=".75">'),c:['Chairs have been arranged in rows.','People are sitting in the chairs.','The chairs are stacked in a corner.','A man is moving a chair.'],ja:'いすが何列かにならべてある。'},
+ {f:()=>bgOut()+plant(200,170,1.2)+plant(240,170,1.2)+person({x:150,arm:'water',item:'can',c:'#2f9e6e',hair:'#5a3a1a'}),c:['A woman is watering some plants.','A woman is planting a tree.','Some plants are being sold.','A woman is cutting flowers.'],ja:'女の人が植物に水をやっている。'},
+ {f:()=>bgIn()+desk(90,150)+chair(150,1)+person({x:150,pose:'sit',arm:'hold',item:'paper',c:'#2563d6'}),c:['A man is looking at a document.','A man is printing a document.','A man is talking on the phone.','A man is leaving the office.'],ja:'男の人が書類を見ている。'},
+ {f:()=>`<rect width="320" height="200" fill="#dfe6f2"/>`+train(0)+`<rect y="150" width="320" height="50" fill="#b8c0cf"/><path d="M0 152h320" stroke="#f5b700" stroke-width="4"/>`+person({x:80,c:'#e8453a',hair:'#5a3a1a',item:'bag'})+person({x:150,c:'#2563d6',arm:'phone',item:'phone'})+person({x:230,c:'#2f9e6e'}),c:['Passengers are waiting on the platform.','The train is crossing a bridge.','Passengers are getting off a bus.','The platform is empty.'],ja:'乗客がホームで待っている。'}],
+T:[
+ {L:[['w',"Did you finish the proposal for the client?"],['m',"Almost. I just need to add the budget."],['w',"The deadline is Friday, right?"],['m',"Yes. I'll send you the draft tomorrow."]],q:'What will the man send tomorrow?',qja:'男の人は明日何を送る？',c:['A draft','A contract','An invoice','A survey'],pt:'「I\'ll send you the draft tomorrow.」＝下書きを送る。'},
+ {L:[['m',"The lobby will be closed next week for renovation."],['w',"Then where should visitors go?"],['m',"They should use the side entrance."]],q:'Why will the lobby be closed?',qja:'ロビーはなぜ閉まる？',c:['For renovation','For a party','Because of snow','For an event'],pt:'「for renovation」＝改装のため。'},
+ {L:[['w',"I'd like to register for the conference."],['m',"Sure. Registration is fifty dollars, and lunch is included."],['w',"Great. Can I pay by credit card?"],['m',"Yes, of course."]],q:'What is included in the registration fee?',qja:'登録料にふくまれているものは？',c:['Lunch','A hotel room','A taxi','A T-shirt'],pt:'「lunch is included」＝昼食つき。'},
+ {L:[['m',"Ms. Kato will retire at the end of this month."],['w',"Really? Let's have a farewell party for her."],['m',"Good idea. I'll reserve a restaurant."]],q:'What will the man do?',qja:'男の人は何をする？',c:['Reserve a restaurant','Write a report','Call Ms. Kato','Buy a gift'],pt:'「I\'ll reserve a restaurant.」＝レストランを予約する。'}]}
+];
+EXTRA.forEach((e,i)=>{const n=i+1,s=STEPS[i];
+ s.pics=e.P.map((p,j)=>({...p,s:n,k:'p'+n+'-'+j}));
+ s.talks=e.T.map((t,j)=>({...t,s:n,k:'t'+n+'-'+j}));
+});
+const qPic=p=>{const c=shuffle(p.c),LB='ABCD';
+ return{tag:'しゃしん（Part1）',prompt:`<div class="pic">${svgw(p.f())}</div><p class="muted">4つの英文をきいて、絵に合うものをえらぼう</p><button class="btn sub" id="qReveal">文字を見る</button>`,
+ seq:c.map((t,i)=>({t:LB[i]+'. '+t,who:'n'})),auto:1,choices:c,labels:[...LB],ans:c.indexOf(p.c[0]),en:1,
+ explain:c.map((t,i)=>`<span class="ex en">${t===p.c[0]?'<b>○ ':'× '}${LB[i]}. ${esc(t)}${t===p.c[0]?'</b>':''}</span>`).join('')+`<span class="ex">こたえの いみ：${esc(p.ja)}</span>`,
+ mark:ok=>{S.done[p.k]=ok?1:0},re:()=>qPic(p),s:p.s}};
+const qTalk=t=>{const c=shuffle(t.c);
+ return{tag:'かいわ（Part3）',prompt:`<p class="muted">2人の会話をきいて、しつもんに答えよう</p><p class="jbig ${t.qja?'en':''}" style="font-size:22px">${esc(t.q)}</p>${t.qja?`<p class="muted">（${esc(t.qja)}）</p>`:''}`,
+ seq:t.L.map(([w,x])=>({t:x,who:w})),auto:1,choices:c,ans:c.indexOf(t.c[0]),en:!!t.qja,
+ explain:t.L.map(([w,x])=>`<span class="ex en">${w==='w'?'女':'男'}：${esc(x)}</span>`).join('')+`<span class="ex"><b>ポイント</b>：${esc(t.pt)}</span>`,
+ mark:ok=>{S.done[t.k]=ok?1:0},re:()=>qTalk(t),s:t.s}};
+
+/* がめん */
+const views=['home','prac','mock','set','quiz'];
+const show=v=>{views.forEach(x=>$('#'+x).hidden=x!==v);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);if(v==='home')renderHome();if(v==='prac')renderPrac();if(v==='mock')renderMock();if(v==='set')renderSet()};
+const modal=(t,b)=>{$('#mT').textContent=t;$('#mB').textContent=b;$('#modal').hidden=false};
+$('#mOk').onclick=()=>$('#modal').hidden=true;
+
+function renderHeader(){
+ $('#pStreak').textContent='れんぞく '+streak()+'日';
+ const m=S.mocks[S.mocks.length-1];
+ $('#pScore').textContent='めやす '+(m?'約'+m.est+'点':'—');
+}
+function renderHome(){
+ renderHeader();
+ const t=today(),nm=S.name?S.name+'、':'';
+ const doneToday=S.days[t];
+ $('#hTitle').textContent=doneToday?'きょうのレッスン クリア！':'きょうのレッスン';
+ const due=STEPS.slice(0,S.step).flatMap(s=>s.words).filter(w=>S.words[w.k]&&S.words[w.k].d<=t).length;
+ $('#hMsg').textContent=doneToday?nm+'よくがんばったね。もう1回やると、もっとおぼえられるよ。':nm+'あたらしい単語5こ・ふくしゅう'+Math.min(due,5)+'こ・リスニング（へんじ・しゃしん・かいわ）・ぶんぽう。ステップ'+S.step+'「'+STEPS[S.step-1].name+'」をすすめよう。';
+ $('#goLesson').textContent=doneToday?'もう1回やる':'きょうのレッスンをはじめる（やく10分）';
+ $('#firstTip').hidden=S.mocks.length>0||Object.keys(S.days).length>2;
+ $('#road').innerHTML=STEPS.map(s=>{const m=Math.round(mastery(s.n)*100);const cls=s.n<S.step?'open':s.n===S.step?'now':'';return`<div class="st ${cls}"><div class="node">${s.n}</div><div class="sbox"><h3>${s.name}${s.n>S.step?'（まだ）':''}</h3><div class="muted">${s.sub}</div><div class="bar"><i style="width:${m}%"></i></div><div class="muted">おぼえた ${m}%${s.n===S.step?' ・ 80%で次がひらく':''}</div></div></div>`}).join('')+`<div class="st goal"><div class="node">500</div><div class="sbox"><h3>ゴール：TOEIC 500点</h3><div class="muted">ステップ5を80%おぼえて、ミニもしで約500点が出たら本番にチャレンジ！</div></div></div>`;
+ const ds14=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);return d});
+ $('#days').innerHTML=ds14.map(d=>`<span class="${S.days[ds(d)]?'on':''}">${d.getDate()}</span>`).join('');
+}
+
+function buildLesson(){
+ const s=S.step,st=STEPS[s-1],t=today();
+ const pool=STEPS.slice(0,s).flatMap(x=>x.words);
+ const due=shuffle(pool.filter(w=>S.words[w.k]&&S.words[w.k].d<=t)).slice(0,5);
+ const nw=st.words.filter(w=>!S.words[w.k]).slice(0,5);
+ const L=nw.map(w=>({card:1,w}));
+ nw.forEach(w=>L.push(qEnJa(w)));
+ due.forEach((w,i)=>L.push([qJaEn,qLW,qEnJa][i%3](w)));
+ const need=8-nw.length-due.length;
+ if(need>0)pool.filter(w=>S.words[w.k]&&!due.includes(w)&&!nw.includes(w)).sort((a,b)=>box(a)-box(b)).slice(0,need).forEach(w=>L.push(qJaEn(w)));
+ L.push(qResp(prefer(st.resp,r=>S.done[r.k])[0]));
+ L.push(qPic(prefer(st.pics,p=>S.done[p.k])[0]));
+ L.push(qTalk(prefer(st.talks,t=>S.done[t.k])[0]));
+ prefer(st.gram,g=>S.done[g.k]).slice(0,3).forEach(g=>L.push(qGram(g)));
+ return L;
+}
+
+let R=null;
+function run(title,list,kind){R={title,list,i:0,ok:0,tot:0,kind,per:{}};show('quiz');renderQ()}
+function renderQ(){
+ const q=R.list[R.i],el=$('#quiz');
+ if(!q)return finish();
+ const pct=Math.round(R.i/R.list.length*100);
+ const top=`<div class="qtop"><button class="quit" id="qQuit">やめる</button><div class="bar"><i style="width:${pct}%"></i></div><span class="muted">${R.i+1}/${R.list.length}</span></div>`;
+ if(q.card){
+  const w=q.w;if(!S.words[w.k]){S.words[w.k]={b:0,d:today()};save()}
+  el.innerHTML=top+`<span class="tag">あたらしい単語</span><div class="qbox"><button class="play" data-say="${esc(w.en)}" aria-label="きく">${SPK}</button><div class="big">${esc(w.en)}</div><div class="jbig" style="margin:6px 0 14px">${esc(w.ja)}</div><div class="sent" style="font-size:18px">${esc(w.ex)}</div><div class="muted">${esc(w.exja)}</div><button class="btn sub" data-say="${esc(w.ex)}" style="margin-top:10px">例文をきく</button></div><button class="btn big" id="qNext" style="margin-top:14px">おぼえた！つぎへ</button>`;
+  say(w.en);
+ }else{
+  el.innerHTML=top+`<span class="tag">${q.tag}${q.retry?' ・ もう一回':''}</span><div class="qbox">${q.seq?`<button class="play" data-seq="1" aria-label="もう一回きく">${SPK}</button>`:q.say?`<button class="play" data-say="${esc(q.say)}" aria-label="もう一回きく">${SPK}</button>`:''}${q.prompt}</div><div class="ch">${q.choices.map((c,i)=>`<button data-i="${i}" class="${q.en?'en':''}">${q.labels?`<b>${q.labels[i]}</b>`:esc(c)}</button>`).join('')}</div><div id="qFb"></div>`;
+  if(q.auto){if(q.seq)sayList(q.seq);else say(q.say)}
+  const rv=$('#qReveal');if(rv)rv.onclick=()=>{el.querySelectorAll('.ch button').forEach((b,i)=>b.innerHTML=`<b>${q.labels[i]}.</b> ${esc(q.choices[i])}`);rv.remove()};
+  el.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+ }
+ $('#qQuit').onclick=()=>{save();R=null;show('home')};
+ const n=$('#qNext');if(n)n.onclick=()=>{R.i++;renderQ()};
+}
+function answer(i){
+ const q=R.list[R.i],ok=i===q.ans;
+ const bs=document.querySelectorAll('.ch button');
+ bs.forEach((b,j)=>{b.disabled=true;if(j===q.ans)b.classList.add('good');else if(j===i)b.classList.add('bad')});
+ if(!q.retry){R.tot++;if(ok)R.ok++;if(q.mark)q.mark(ok);const p=R.per[q.s]||(R.per[q.s]={o:0,t:0});p.t++;if(ok)p.o++;
+  if(!ok&&R.kind!=='mock'){if(q.re){const n=q.re();n.retry=1;R.list.push(n)}else{R.list.push({...q,retry:1,choices:shuffle(q.choices),ans:0});fixAns(R.list[R.list.length-1],q.choices[q.ans])}}}
+ if(q.labels)bs.forEach((b,j)=>b.innerHTML=`<b>${q.labels[j]}.</b> ${esc(q.choices[j])}`);
+ save();
+ if(q.after)say(q.after);
+ $('#qFb').innerHTML=`<div class="fb"><b class="${ok?'o':'x'}">${ok?'せいかい！':'ざんねん… あとでもう一回出るよ'}</b>${R.kind==='mock'&&!ok?'':''}<div style="margin-top:6px">${q.explain}</div></div><button class="btn big" id="qNext" style="margin-top:14px">つぎへ</button>`;
+ if(R.kind==='mock'&&!ok)$('#qFb b').textContent='ざんねん…';
+ $('#qNext').onclick=()=>{R.i++;renderQ()};
+}
+function fixAns(q,correct){q.ans=q.choices.indexOf(correct)}
+function finish(){
+ const t=today();S.days[t]=(S.days[t]||0)+1;
+ const pct=R.tot?R.ok/R.tot:0,stars=pct>=.9?3:pct>=.7?2:1;
+ let extra='',up=0;
+ if(R.kind==='mock'){
+  let k=0;for(let n=1;n<=5;n++){const p=R.per[n]||{o:0,t:3};if(p.o>=2&&k===n-1)k=n}
+  const est=EST[k]+(k<5&&(R.per[k+1]||{}).o===1?20:0);
+  S.mocks.push({d:t,est,k});
+  const before=S.step;S.step=Math.max(S.step,Math.min(k+1,5));
+  extra=`<div class="resbars">${STEPS.map(s=>{const p=R.per[s.n]||{o:0,t:3};return`<div><span>ステップ${s.n}</span><div class="bar" style="margin:0"><i style="width:${p.o/p.t*100}%"></i></div><span>${p.o}/${p.t}</span></div>`}).join('')}</div><p class="jbig">めやす 約${est}点</p><p class="muted">このアプリの問題だけで出したざっくりした数字です。本物のTOEICとはちがいます。</p>${S.step>before?`<p><b>ステップ${S.step}まで ひらいたよ！</b></p>`:''}`;
+ }else{up=checkUnlock()}
+ save();
+ $('#quiz').innerHTML=`<div class="qbox res" style="margin-top:20px"><h2 style="font-size:26px">${esc(R.title)} おわり！</h2><div class="big" style="color:var(--sun)">${'★'.repeat(stars)}<span style="color:var(--line)">${'★'.repeat(3-stars)}</span></div><p class="jbig">${R.ok} / ${R.tot} せいかい</p>${extra}<p>${pct>=.9?'すごい！かんぺきに近いよ。':pct>=.7?'いいちょうし！まちがえたところは、またあとで出るよ。':'だいじょうぶ。まちがえた問題こそ、おぼえるチャンス。'}</p><p class="muted">れんぞく ${streak()}日</p><button class="btn big" id="qHome">ホームへ</button></div>`;
+ $('#qHome').onclick=()=>show('home');
+ if(up)modal('ステップ'+up+' がひらいた！','「'+STEPS[up-1].name+'」にすすめるよ。おめでとう！');
+ renderHeader();
+}
+
+/* れんしゅう */
+function renderPrac(){
+ const sel=$('#pStep');const cur=+sel.value||S.step;
+ sel.innerHTML=STEPS.slice(0,S.step).map(s=>`<option value="${s.n}">ステップ${s.n}：${s.name}</option>`).join('');
+ sel.value=Math.min(cur,S.step);
+ $('#wlist').innerHTML='';
+}
+$('#pStep').onchange=()=>{$('#wlist').innerHTML=''};
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{
+ const st=STEPS[(+$('#pStep').value||S.step)-1],m=b.dataset.m;
+ if(m==='list'){
+  $('#wlist').innerHTML=st.words.map(w=>`<div class="wrow"><button class="spk" data-say="${esc(w.en)}" aria-label="${esc(w.en)}をきく">${SPK}</button><div><b>${esc(w.en)}</b><div class="muted">${esc(w.ja)}</div></div><span class="stars">${'★'.repeat(Math.min(box(w),3))}<span style="color:var(--line)">${'★'.repeat(3-Math.min(box(w),3))}</span></span></div>`).join('');
+  return;
+ }
+ let L=[];
+ const ws=prefer(st.words,w=>box(w)>=3);
+ if(m==='word')L=ws.slice(0,8).map((w,i)=>(i%2?qJaEn:qEnJa)(w));
+ if(m==='listen')L=shuffle([...ws.slice(0,2).map(qLW),...shuffle(st.words).slice(0,2).map(qLS),...prefer(st.resp,r=>S.done[r.k]).slice(0,2).map(qResp),qPic(pick(st.pics)),qTalk(pick(st.talks))]);
+ if(m==='pic')L=prefer(st.pics,p=>S.done[p.k]).map(qPic);
+ if(m==='talk')L=prefer(st.talks,t=>S.done[t.k]).map(qTalk);
+ if(m==='gram')L=prefer(st.gram,g=>S.done[g.k]).slice(0,5).map(qGram);
+ run({word:'たんご',listen:'リスニング',gram:'ぶんぽう',pic:'しゃしん',talk:'かいわ'}[m]+'れんしゅう',L,'prac');
+});
+
+/* ミニもし */
+function renderMock(){
+ $('#mockHist').innerHTML=S.mocks.length?S.mocks.slice(-8).reverse().map(m=>`<div>${esc(m.d)}　めやす 約${+m.est}点（ステップ${+m.k}まで合格）</div>`).join(''):'まだうけていません。';
+}
+const startMock=()=>{const L=[];STEPS.forEach(s=>{L.push({...qEnJa(pick(s.words)),mark:null},{...qGram(pick(s.gram)),mark:null},{...[()=>qResp(pick(s.resp)),()=>qPic(pick(s.pics)),()=>qTalk(pick(s.talks))][Math.floor(Math.random()*3)](),mark:null})});run('ミニもし',L,'mock')};
+$('#goMock').onclick=startMock;$('#goMock1').onclick=startMock;
+$('#goLesson').onclick=()=>run('きょうのレッスン',buildLesson(),'lesson');
+
+/* せってい */
+function renderSet(){
+ $('#sName').value=S.name||'';$('#sRate').value=String(S.rate);
+ $('#ttsNote').textContent=hasTTS?'英語の声：'+(voice?voice.name:'さがしています（ためすボタンをおしてね）'):'この端末では よみあげが使えません。べつのブラウザ（Safari・Chrome）でひらいてください。';
+ $('#bMsg').textContent='';$('#reset').dataset.c='';$('#reset').textContent='きろくをぜんぶけす';
+}
+$('#sName').oninput=e=>{S.name=e.target.value.trim();save()};
+$('#sRate').onchange=e=>{S.rate=+e.target.value;save()};
+$('#sTest').onclick=()=>{pickVoice();say('Hello! Let\'s study English together.');renderSet()};
+$('#bCopy').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);$('#bMsg').textContent='コピーしました。メモ帳などにはりつけて残してください。'}catch(e){$('#bIn').value=code;$('#bIn').select();$('#bMsg').textContent='自動コピーができなかったので、上のらんのコードを長おししてコピーしてください。'}};
+$('#bLoad').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bIn').value.trim()))));if(o.v!==1)throw 0;S={...fresh(),...o};save();$('#bMsg').textContent='もどしました！';renderHeader()}catch(e){$('#bMsg').textContent='コードが正しくないようです。'}};
+$('#reset').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){S=fresh();save();b.dataset.c='';b.textContent='けしました';renderHeader();return}b.dataset.c='1';b.textContent='本当にけす？もう一度おすと けします'};
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say);const q=e.target.closest('[data-seq]');if(q&&R&&R.list[R.i]&&R.list[R.i].seq)sayList(R.list[R.i].seq)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(R&&!$('#quiz').hidden)save();R=null;show(b.dataset.v)});
+renderHome();
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
